@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "da_paper"
+version = "1.0.0"
+description = "Analysis code for 'Using variational data assimilation to localise global ML streamflow models' (HESS)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+  "numpy",
+  "pandas",
+  "pyarrow",
+  "xarray",
+  "zarr",
+  "matplotlib",
+  "geopandas",
+  "scipy",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["da_paper*"]
+
+[tool.ruff]
+line-length = 80
+target-version = "py312"
+extend-exclude = ["data", "outputs", "_internal"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+
+ignore = [
+  "D203",  # A blank line before class (conflicts: no-blank-line-before-class)
+  "D213",  # Summary on second line (conflicts: multi-line-summary-first-line)
+  "COM812",  # Missing trailing comma
+  "Q000",   # Bad quotes (single quotes)
+  "Q003",   # Bad quotes (avoidable escaped quote)
+  "D413",  # Missing newline after the last section in docstrings
+  "ANN204",  # Missing return type for __init__ (None)
+  "S101",  # assert detected
+  "TRY003",  # long messages in exceptions
+  "EM101",  # Exception must not use a string literal, assign to variable first
+  "EM102",  # Exception must not use an f-string literal, assign to variable first
+  # Greek letters, en dashes and the degree sign in docstrings and labels are
+  # intentional (they are the paper's notation).
+  "RUF001",
+  "RUF002",
+  "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests: no docstrings on every test, magic numbers are the point.
+"tests/*" = ["D100", "D103", "PLR2004", "INP001", "ANN001", "ANN201"]
+# Scripts are entry points, not a package.
+"scripts/*" = ["INP001"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.format]
+quote-style = 'single'
+line-ending = 'lf'
+docstring-code-format = true
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = ["--strict-markers", "--tb=short", "-ra"]
+markers = [
+  "slow: tests that read the full released sums (minutes)",
+]
