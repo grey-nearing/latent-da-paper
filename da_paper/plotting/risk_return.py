@@ -99,10 +99,7 @@ def _draw_sweep(
     ax.axvline(0, color='0.6', linewidth=0.8, zorder=1)
     ax.xaxis.set_major_formatter(style.percent_formatter())
     ax.yaxis.set_major_formatter(style.percent_formatter())
-    ax.set_xlabel(
-        '10th-percentile error reduction (%)\n'
-        '(further right = fewer basins harmed)'
-    )
+    ax.set_xlabel('10th-percentile error reduction (%)')
     ax.set_ylabel('Median error reduction (%)')
     # Staircase through the frontier, down to the axis limits.
     xlo, ylo = ax.get_xlim()[0], ax.get_ylim()[0]

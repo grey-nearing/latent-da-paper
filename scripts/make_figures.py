@@ -112,10 +112,10 @@ def _fig06(inp: _Inputs) -> None:
 
 
 def _fig07(inp: _Inputs) -> None:
-    fig = maps.plot_skill_maps(
+    fig = maps.plot_spatial_overview(
         inp.protocol.skill,
         inp.basins,
-        (config.GLOBAL_DA_SPLIT, config.ORACLE_DA),
+        inp.protocol.metadata,
         inp.get_backdrop(),
     )
     style.save(fig, inp.paths.figures, 'fig07_skill_map')
