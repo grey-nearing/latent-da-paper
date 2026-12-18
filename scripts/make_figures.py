@@ -145,24 +145,24 @@ def _fig10(inp: _Inputs) -> None:
 
 
 def _figC1(inp: _Inputs) -> None:
+    rp_stats = io.load_flood_rp_stats(inp.paths)
+    fig = flood_rp_plots.plot_flood_return_periods(rp_stats)
+    style.save(fig, inp.paths.figures, 'figC1_return_periods')
+
+
+def _figE1(inp: _Inputs) -> None:
     fig = cdf.plot_skill_distribution(inp.protocol.skill, LOYO_METHODS)
-    style.save(fig, inp.paths.figures, 'figC1_skill_distribution_loyo')
+    style.save(fig, inp.paths.figures, 'figE1_skill_distribution_loyo')
 
 
-def _figC2(inp: _Inputs) -> None:
+def _figE2(inp: _Inputs) -> None:
     fig = maps.plot_skill_maps(
         inp.protocol.skill,
         inp.basins,
         (config.GLOBAL_DA, config.PER_BASIN_DA),
         inp.get_backdrop(),
     )
-    style.save(fig, inp.paths.figures, 'figC2_skill_map_loyo')
-
-
-def _figD1(inp: _Inputs) -> None:
-    rp_stats = io.load_flood_rp_stats(inp.paths)
-    fig = flood_rp_plots.plot_flood_return_periods(rp_stats)
-    style.save(fig, inp.paths.figures, 'figD1_flood_return_periods')
+    style.save(fig, inp.paths.figures, 'figE2_skill_map_loyo')
 
 
 FIGURES: dict[str, Callable[[_Inputs], None]] = {
@@ -176,8 +176,8 @@ FIGURES: dict[str, Callable[[_Inputs], None]] = {
     '9': _fig09,
     '10': _fig10,
     'C1': _figC1,
-    'C2': _figC2,
-    'D1': _figD1,
+    'E1': _figE1,
+    'E2': _figE2,
 }
 
 

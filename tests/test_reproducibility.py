@@ -67,14 +67,15 @@ def test_all_tables_and_figures_exist_and_clean(paths: config.Paths) -> None:
         'table08_climate_groups',
         'table09_case_studies',
         'tableB1_arp_sensitivity',
-        'tableC1_wilcoxon_tests',
-        'tableC2_catchment_characteristics_loyo',
-        'tableD1_causal7d',
-        'tableD2_lead_f1',
-        'tableD3_5yr_decomp',
-        'tableD4_phase',
-        'tableD5_fhv',
-        'tableD6_bootstrap',
+        'tableC1_causal7d',
+        'tableC2_lead_f1',
+        'tableC3_5yr_decomp',
+        'tableC4_phase',
+        'tableC5_fhv',
+        'tableD1_wilcoxon_ssnse',
+        'tableD2_wilcoxon_fhv',
+        'tableD3_bootstrap_rp',
+        'tableE1_catchment_characteristics_loyo',
     ]
     for stem in expected_tables:
         for ext in ('csv', 'md', 'tex'):
@@ -94,9 +95,9 @@ def test_all_tables_and_figures_exist_and_clean(paths: config.Paths) -> None:
         'fig08_risk_return_gauged_ungauged',
         'fig09_skill_map',
         'fig10_case_studies',
-        'figC1_skill_distribution_loyo',
-        'figC2_skill_map_loyo',
-        'figD1_flood_return_periods',
+        'figC1_return_periods',
+        'figE1_skill_distribution_loyo',
+        'figE2_skill_map_loyo',
     ]
     for stem in expected_figs:
         for ext in ('png', 'pdf'):

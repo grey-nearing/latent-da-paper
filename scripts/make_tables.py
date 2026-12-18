@@ -454,8 +454,8 @@ def build_tableC1_wilcoxon(
 
 
 def _write_flood_rp_tables(out_dir, rp_res: dict) -> None:
-    # D1
-    d1 = rp_res['table_d1']
+    # C1 (Return-period 7-day horizon detection)
+    c1 = rp_res['table_d1']
     hdr1 = ['Return period', 'Events', 'Method', 'Recall (POD)', 'Precision', 'FAR', 'F1', 'CSI', 'Freq. bias']
     r1 = [
         [
@@ -463,30 +463,30 @@ def _write_flood_rp_tables(out_dir, rp_res: dict) -> None:
             f"{r['recall']:.3f}", f"{r['precision']:.3f}", f"{r['far']:.3f}",
             f"{r['f1']:.3f}", f"{r['csi']:.3f}", f"{r['freq_bias']:.2f}",
         ]
-        for _, r in d1.iterrows()
+        for _, r in c1.iterrows()
     ]
-    tables.write_table(out_dir, 'tableD1_causal7d', d1, tables.tex_tabular([hdr1], r1, 'lrlrrrrrr'), tables.markdown_table(hdr1, r1))
+    tables.write_table(out_dir, 'tableC1_causal7d', c1, tables.tex_tabular([hdr1], r1, 'lrlrrrrrr'), tables.markdown_table(hdr1, r1))
 
-    # D2
-    d2 = rp_res['table_d2']
+    # C2 (Strictly causal lead-resolved F1)
+    c2 = rp_res['table_d2']
     hdr2 = ['Return period', 'Method', *[f't+{l}' for l in config.LEADS]]
     r2 = [
         [f"{int(r['return_period_yr'])}-yr", str(r['method']), *[f"{r[f't+{l}']:.3f}" for l in config.LEADS]]
-        for _, r in d2.iterrows()
+        for _, r in c2.iterrows()
     ]
-    tables.write_table(out_dir, 'tableD2_lead_f1', d2, tables.tex_tabular([hdr2], r2, 'llrrrrrrr'), tables.markdown_table(hdr2, r2))
+    tables.write_table(out_dir, 'tableC2_lead_f1', c2, tables.tex_tabular([hdr2], r2, 'llrrrrrrr'), tables.markdown_table(hdr2, r2))
 
-    # D3
-    d3 = rp_res['table_d3']
+    # C3 (5-year lead-resolved Recall, Precision, CSI)
+    c3 = rp_res['table_d3']
     hdr3 = ['Metric', 'Method', *[f't+{l}' for l in config.LEADS]]
     r3 = [
         [str(r['metric']), str(r['method']), *[f"{r[f't+{l}']:.3f}" for l in config.LEADS]]
-        for _, r in d3.iterrows()
+        for _, r in c3.iterrows()
     ]
-    tables.write_table(out_dir, 'tableD3_5yr_decomp', d3, tables.tex_tabular([hdr3], r3, 'llrrrrrrr'), tables.markdown_table(hdr3, r3))
+    tables.write_table(out_dir, 'tableC3_5yr_decomp', c3, tables.tex_tabular([hdr3], r3, 'llrrrrrrr'), tables.markdown_table(hdr3, r3))
 
-    # D4
-    d4 = rp_res['table_d4']
+    # C4 (Exact-day exceedance by issue-date state)
+    c4 = rp_res['table_d4']
     hdr4 = ['RP', 'Lead', 'Method', 'All POD', 'All Prec.', 'All FAR', 'All CSI', 'Below POD', 'Below FAR', 'Below CSI', 'Above POD', 'Above FAR']
     r4 = [
         [
@@ -495,12 +495,12 @@ def _write_flood_rp_tables(out_dir, rp_res: dict) -> None:
             f"{r['pre_pod']:.3f}", f"{r['pre_far']:.3f}", f"{r['pre_csi']:.3f}",
             f"{r['ong_pod']:.3f}", f"{r['ong_far']:.3f}",
         ]
-        for _, r in d4.iterrows()
+        for _, r in c4.iterrows()
     ]
-    tables.write_table(out_dir, 'tableD4_phase', d4, tables.tex_tabular([hdr4], r4, 'lllrrrrrrrrr'), tables.markdown_table(hdr4, r4))
+    tables.write_table(out_dir, 'tableC4_phase', c4, tables.tex_tabular([hdr4], r4, 'lllrrrrrrrrr'), tables.markdown_table(hdr4, r4))
 
-    # D5
-    d5 = rp_res['table_d5']
+    # C5 (High-flow volume bias FHV)
+    c5 = rp_res['table_d5']
     hdr5 = ['Metric', 'Method', *[f't+{l}' for l in config.LEADS]]
     r5 = [
         [
@@ -510,13 +510,26 @@ def _write_flood_rp_tables(out_dir, rp_res: dict) -> None:
                 for l in config.LEADS
             ],
         ]
-        for _, r in d5.iterrows()
+        for _, r in c5.iterrows()
     ]
-    tables.write_table(out_dir, 'tableD5_fhv', d5, tables.tex_tabular([hdr5], r5, 'llrrrrrrr'), tables.markdown_table(hdr5, r5))
-    rp_res['table_d5_wilcoxon'].to_csv(out_dir / 'tableD5_fhv_wilcoxon.csv', index=False)
+    tables.write_table(out_dir, 'tableC5_fhv', c5, tables.tex_tabular([hdr5], r5, 'llrrrrrrr'), tables.markdown_table(hdr5, r5))
 
-    # D6
-    d6 = rp_res['table_d6']
+    # D2 (Paired Wilcoxon signed-rank tests on |FHV| — centralized in Appendix D!)
+    d2_w = rp_res['table_d5_wilcoxon']
+    hdr_w = ['Comparison', 'Lead', 'N', 'Median |FHV| A (%)', 'Median |FHV| B (%)', 'Paired Δ (pp)', 'p-value']
+    r_w = [
+        [
+            str(r['comparison']), f"t+{int(r['lead'])}", f"{int(r['n']):,}",
+            f"{r['median_abs_a']:.1f}", f"{r['median_abs_b']:.1f}",
+            tables.signed(float(r['median_diff'])),
+            _fmt_p(float(r['p_value'])),
+        ]
+        for _, r in d2_w.iterrows()
+    ]
+    tables.write_table(out_dir, 'tableD2_wilcoxon_fhv', d2_w, tables.tex_tabular([hdr_w], r_w, 'llrrrrr'), tables.markdown_table(hdr_w, r_w))
+
+    # D3 (Paired basin-cluster bootstrap tests on return-period threshold crossings — centralized in Appendix D!)
+    d3_b = rp_res['table_d6']
     hdr6 = ['Comparison', 'Horizon', 'RP', 'n', 'ΔRecall', 'ΔPrecision', 'ΔF1', '95% CI (ΔF1)', 'p-value']
     r6 = [
         [
@@ -525,9 +538,9 @@ def _write_flood_rp_tables(out_dir, rp_res: dict) -> None:
             f"[{r['ci_low']:+.3f}, {r['ci_high']:+.3f}]",
             '< 0.001' if float(r['p_two']) < 0.001 else f"{float(r['p_two']):.3f}",
         ]
-        for _, r in d6.iterrows()
+        for _, r in d3_b.iterrows()
     ]
-    tables.write_table(out_dir, 'tableD6_bootstrap', d6, tables.tex_tabular([hdr6], r6, 'lllrrrrrr'), tables.markdown_table(hdr6, r6))
+    tables.write_table(out_dir, 'tableD3_bootstrap_rp', d3_b, tables.tex_tabular([hdr6], r6, 'lllrrrrrr'), tables.markdown_table(hdr6, r6))
 
 
 def _build_ledger(
@@ -703,14 +716,14 @@ def _main() -> None:
     tables.write_table(out, 'table09_case_studies', t9_num, t9_tex, t9_md)
     # Table B1 (AR(p) sensitivity)
     tables.write_table(out, 'tableB1_arp_sensitivity', *build_tableB1_arp(protocol.arp_skill, protocol.skill))
-    # Table C1 (paired Wilcoxon signed-rank tests)
-    tables.write_table(out, 'tableC1_wilcoxon_tests', *build_tableC1_wilcoxon(protocol.skill, subsets_dict))
-    # Table C2 (out-of-sample catchment characteristics — replaces old Fig. C3!)
-    tC2_methods = (config.GLOBAL_DA, config.GLOBAL_DA_SPLIT, config.PER_BASIN_DA, config.GLOBAL_PP, config.PER_BASIN_PP)
-    tables.write_table(out, 'tableC2_catchment_characteristics_loyo', *build_catchment_table(protocol.skill, basins_df, tC2_methods))
+    # Table D1 (paired Wilcoxon signed-rank tests on continuous SSNSE — Appendix D)
+    tables.write_table(out, 'tableD1_wilcoxon_ssnse', *build_tableC1_wilcoxon(protocol.skill, subsets_dict))
+    # Table E1 (out-of-sample catchment characteristics — Appendix E)
+    tE1_methods = (config.GLOBAL_DA, config.GLOBAL_DA_SPLIT, config.PER_BASIN_DA, config.GLOBAL_PP, config.PER_BASIN_PP)
+    tables.write_table(out, 'tableE1_catchment_characteristics_loyo', *build_catchment_table(protocol.skill, basins_df, tE1_methods))
 
-    # Tables D1-D6 (Appendix D flood return-period evaluation)
-    LOGGER.info('Computing Appendix D flood return-period tables & 2,000-resample bootstrap')
+    # Tables C1-C5 (Appendix C return-period evaluation) & D2-D3 (Appendix D statistical tests)
+    LOGGER.info('Computing Appendix C return-period tables & Appendix D statistical tests')
     rp_stats = io.load_flood_rp_stats(paths)
     rp_res = flood_rp.compute_all_tables(rp_stats)
     _write_flood_rp_tables(out, rp_res)
