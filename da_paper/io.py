@@ -137,6 +137,9 @@ def load_case_studies(
     forecasts = _tidy(
         pd.read_parquet(paths.case_studies / 'case_study_forecasts.parquet')
     )
+    forecasts[config.CONFIG] = forecasts[config.CONFIG].replace(
+        {'Global DA (gauged/ungauged)': config.GLOBAL_DA_SPLIT}
+    )
     forcing = _tidy(
         pd.read_parquet(paths.case_studies / 'case_study_forcing.parquet')
     )
@@ -144,9 +147,19 @@ def load_case_studies(
 
 
 def load_flood_rp_stats(paths: config.Paths) -> dict[str, np.ndarray]:
-    """Read precomputed per-basin flood return-period counts and FHV."""
+    """Read precomputed per-basin return-period counts and FHV."""
     with np.load(paths.flood_rp_stats, allow_pickle=False) as z:
-        return {k: z[k] for k in z.files}
+        out = {k: z[k] for k in z.files}
+    if 'models' in out:
+        out['models'] = np.array(
+            [
+                config.GLOBAL_DA_SPLIT
+                if str(m) == 'Global DA (gauged/ungauged)'
+                else str(m)
+                for m in out['models']
+            ]
+        )
+    return out
 
 
 def load_basemap(paths: config.Paths):

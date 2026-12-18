@@ -25,6 +25,8 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
+from da_paper import config
+
 
 def summarize_4(counts: np.ndarray) -> dict[str, float]:
     """Compute aggregate Recall, Precision, FAR, F1, CSI, and frequency bias."""
@@ -246,7 +248,7 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
     table_d5 = pd.DataFrame(d5_rows)
 
     fhv_iqr = {}
-    for m_name in ('Baseline', 'Global DA', 'Global DA (gauged/ungauged)'):
+    for m_name in ('Baseline', config.GLOBAL_DA, config.GLOBAL_DA_SPLIT):
         fhv_iqr[_disp(m_name)] = {}
         for lead in (1, 7):
             v = np.abs(fhv[:, m_idx[m_name], lead - 1])
@@ -258,11 +260,11 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
 
     fhv_wilc_rows = []
     for m_a, m_b in (
-        ('Global DA', 'Baseline'),
-        ('Global DA (gauged/ungauged)', 'Baseline'),
-        ('Global DA', 'Global PP'),
-        ('Global DA (gauged/ungauged)', 'Global PP'),
-        ('Per-basin DA', 'Per-basin PP'),
+        (config.GLOBAL_DA, 'Baseline'),
+        (config.GLOBAL_DA_SPLIT, 'Baseline'),
+        (config.GLOBAL_DA, config.GLOBAL_PP),
+        (config.GLOBAL_DA_SPLIT, config.GLOBAL_PP),
+        (config.PER_BASIN_DA, config.PER_BASIN_PP),
     ):
         for lead in (1, 3, 7):
             va = np.abs(fhv[:, m_idx[m_a], lead - 1])
@@ -286,16 +288,16 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
 
     # Table D6: Paired basin-cluster bootstrap (2,000 resamples)
     boot_specs = [
-        ('Global DA', 'Baseline', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
-        ('Global DA (gauged/ungauged)', 'Baseline', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
-        ('Global DA', 'Global PP', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
-        ('Global DA (gauged/ungauged)', 'Global PP', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
-        ('Per-basin DA', 'Per-basin PP', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
-        ('Global DA (gauged/ungauged)', 'Global DA', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
-        ('Global DA', 'Global PP', 't+3', (5.0, 10.0)),
-        ('Global DA (gauged/ungauged)', 'Global PP', 't+3', (5.0, 10.0)),
-        ('Global DA', 'Global PP', 't+7', (5.0, 10.0)),
-        ('Global DA (gauged/ungauged)', 'Global PP', 't+7', (5.0, 10.0)),
+        (config.GLOBAL_DA, 'Baseline', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        (config.GLOBAL_DA_SPLIT, 'Baseline', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        (config.GLOBAL_DA, config.GLOBAL_PP, '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        (config.GLOBAL_DA_SPLIT, config.GLOBAL_PP, '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        (config.PER_BASIN_DA, config.PER_BASIN_PP, '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        (config.GLOBAL_DA_SPLIT, config.GLOBAL_DA, '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        (config.GLOBAL_DA, config.GLOBAL_PP, 't+3', (5.0, 10.0)),
+        (config.GLOBAL_DA_SPLIT, config.GLOBAL_PP, 't+3', (5.0, 10.0)),
+        (config.GLOBAL_DA, config.GLOBAL_PP, 't+7', (5.0, 10.0)),
+        (config.GLOBAL_DA_SPLIT, config.GLOBAL_PP, 't+7', (5.0, 10.0)),
     ]
     d6_rows = []
     for m_a, m_b, horizon, rp_list in boot_specs:
@@ -331,7 +333,7 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
             'n_gauges': int(mask.sum()),
             'f1': {
                 _disp(m_name): round(summarize_4(sub_f1[:, m_idx[m_name], r5, w_use, :])['f1'], 3)
-                for m_name in ('Baseline', 'Global DA', 'Global DA (gauged/ungauged)', 'Global PP', 'Per-basin DA')
+                for m_name in ('Baseline', config.GLOBAL_DA, config.GLOBAL_DA_SPLIT, config.GLOBAL_PP, config.PER_BASIN_DA)
             },
         }
 

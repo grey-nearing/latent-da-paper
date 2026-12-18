@@ -66,7 +66,7 @@ CASE_STUDIES = (
 RP_MODELS = (
     'Baseline',
     'Global DA',
-    'Global DA (gauged/ungauged)',
+    'Gauged vs. Ungauged DA',
     'Per-basin DA',
     'Global PP',
     'Per-basin PP',
@@ -819,7 +819,7 @@ def _main() -> None:
     preds_all = {
         'Baseline': sim_leads_4yr,
         'Global DA': pred_gda,
-        'Global DA (gauged/ungauged)': pred_gda_gu,
+        'Gauged vs. Ungauged DA': pred_gda_gu,
         'Per-basin DA': pred_pbda,
         'Global PP': ar30_preds['Global PP'],
         'Per-basin PP': ar30_preds['Per-basin PP'],
@@ -945,7 +945,7 @@ def _main() -> None:
         cs_models = {
             'Baseline': sim_leads_4yr[bi],
             'Global DA': pred_gda[bi],
-            'Global DA (gauged/ungauged)': pred_gda_gu[bi],
+            'Gauged vs. Ungauged DA': pred_gda_gu[bi],
             'Per-basin DA': pred_pbda[bi],
             'Oracle DA': ora_da,
             'Global PP': ar30_preds['Global PP'][bi],

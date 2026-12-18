@@ -182,7 +182,7 @@ def build_table05_windows(
 ) -> tuple[pd.DataFrame, str, str]:
     methods = [
         *[(config.window_method(w), f'Global DA (w = {w} d)') for w in config.WINDOWS],
-        *[(config.window_method(w, split=True), f'Global DA (gauged/ungauged, w = {w} d)') for w in config.WINDOWS],
+        *[(config.window_method(w, split=True), f'Gauged vs. Ungauged DA (w = {w} d)') for w in config.WINDOWS],
         (config.GLOBAL_PP, 'Global PP (AR(30))'),
     ]
     rows, md_rows, tex_rows, midrules = [], [], [], []
@@ -378,7 +378,7 @@ def build_tableB1_arp(
                 ('Global Rec-AR(30)', 'AR(30) [Global PP]', arp_sum),
                 ('Global Dir-AR(30)', 'Direct AR(30)', arp_sum),
                 (config.GLOBAL_DA, 'Global DA (ref.)', da_sum),
-                (config.GLOBAL_DA_SPLIT, 'Global DA (gauged/ungauged) (ref.)', da_sum),
+                (config.GLOBAL_DA_SPLIT, f'{config.GLOBAL_DA_SPLIT} (ref.)', da_sum),
             ],
         ),
         (
@@ -565,7 +565,7 @@ def _build_ledger(
         regional[str(reg)] = {
             'n': int(grp[config.BASIN].nunique()),
             'Global DA': round(float(100.0 * grp[grp[config.CONFIG] == config.GLOBAL_DA][config.SKILL].median()), 1),
-            'Global DA (gauged/ungauged)': round(float(100.0 * grp[grp[config.CONFIG] == config.GLOBAL_DA_SPLIT][config.SKILL].median()), 1),
+            config.GLOBAL_DA_SPLIT: round(float(100.0 * grp[grp[config.CONFIG] == config.GLOBAL_DA_SPLIT][config.SKILL].median()), 1),
             'Oracle DA': round(float(100.0 * grp[grp[config.CONFIG] == config.ORACLE_DA][config.SKILL].median()), 1),
         }
 

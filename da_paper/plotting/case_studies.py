@@ -166,7 +166,7 @@ def plot_case_studies(
             ax_q.plot(m_df['valid_date'], m_df['q_sim'], color=color, ls=ls, lw=lw, zorder=zo)
             ymax = max(ymax, float(np.nanmax(m_df['q_sim'].to_numpy())))
             val_nse = metrics.nse(m_df['q_obs'].to_numpy(), m_df['q_sim'].to_numpy())
-            short = 'No DA' if m_name == 'Baseline' else ('Global DA (g/u)' if m_name == config.GLOBAL_DA_SPLIT else 'Oracle DA')
+            short = 'No DA' if m_name == 'Baseline' else ('Gauged vs. Ungauged DA' if m_name == config.GLOBAL_DA_SPLIT else 'Oracle DA')
             nse_parts.append(f'{short} {val_nse:.2f}')
 
         ylim_top = ymax * 1.16

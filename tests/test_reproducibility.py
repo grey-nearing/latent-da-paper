@@ -33,6 +33,7 @@ BANNED_TERMS = (
     r'\bbaseline\b',
     r'\bstratif\w*',
     r'\bflood-onset\b',
+    r'gauged/ungauged',
 )
 
 

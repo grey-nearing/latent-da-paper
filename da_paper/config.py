@@ -55,7 +55,7 @@ ARP_ORDERS: tuple[int, ...] = (1, 2, 3, 7, 30)
 # ----------------------------------------------------------------- methods
 BASELINE = 'baseline'
 GLOBAL_DA = 'Global DA'
-GLOBAL_DA_SPLIT = 'Global DA (gauged/ungauged)'
+GLOBAL_DA_SPLIT = 'Gauged vs. Ungauged DA'
 GLOBAL_PP = 'Global PP'
 PER_BASIN_DA = 'Per-basin DA'
 PER_BASIN_PP = 'Per-basin PP'
