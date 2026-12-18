@@ -12,18 +12,22 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""End-to-end reproducibility & internal-consistency tests on N = 4,499."""
+"""End-to-end reproducibility, schema, provenance, and hygiene tests (N = 4,499)."""
 
 from __future__ import annotations
 
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from da_paper import config, io
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 BANNED_TERMS = (
     r'\bpooled\b',
@@ -50,7 +54,6 @@ def test_exact_4499_basin_set(paths: config.Paths) -> None:
     assert len(proto.basins) == 4499
     assert int(proto.metadata['is_gauged'].sum()) == 3094
     assert int((~proto.metadata['is_gauged']).sum()) == 1405
-    # Zero NaN SSNSE across all 7 main methods and all 7 leads
     main = proto.skill[proto.skill[config.CONFIG].isin(config.ALL_METHODS)]
     assert len(main) == 4499 * len(config.ALL_METHODS) * len(config.LEADS)
     assert main[config.SKILL].notna().all()
@@ -120,4 +123,48 @@ def test_cross_table_identities(paths: config.Paths) -> None:
     ledger = json.loads((paths.output_dir / 'manuscript_ledger.json').read_text())
     assert ledger['n_total'] == 4499
     assert ledger['appendix_d_meta']['n_qc10'] == 4230
-    assert ledger['appendix_d_meta']['n_qc10_gauged'] + ledger['appendix_d_meta']['n_qc10_ungauged'] == 4230
+    assert (
+        ledger['appendix_d_meta']['n_qc10_gauged']
+        + ledger['appendix_d_meta']['n_qc10_ungauged']
+        == 4230
+    )
+
+
+def test_configs_provenance_and_metadata_files() -> None:
+    grid = pd.read_csv(REPO_ROOT / 'configs' / 'da_sweep_grid.csv')
+    assert len(grid) == 113
+    assert (grid['config_id'] == 'baseline').sum() == 1
+    assert (grid['embedding_family'] == 'S').sum() == 16
+    assert (grid['embedding_family'] == 'HS').sum() == 48
+    assert (grid['embedding_family'] == 'T').sum() == 48
+    assert (REPO_ROOT / 'configs' / 'open_hydro_net_base_config.yml').exists()
+    assert (REPO_ROOT / 'configs' / 'da_inference_template.yml').exists()
+
+    prov = pd.read_csv(REPO_ROOT / 'data_provenance' / 'basin_data_sources.csv')
+    assert len(prov) == 4502
+    final = prov[prov['in_final_4499'].astype(bool)]
+    assert len(final) == 4499
+    assert int(final['rivretrieve_supported'].sum()) == 4244
+    assert int((~final['rivretrieve_supported']).sum()) == 255
+
+    zen_meta = json.loads((REPO_ROOT / '.zenodo.json').read_text())
+    assert len(zen_meta['creators']) == 5
+    assert any('25378561' in r['identifier'] for r in zen_meta['related_identifiers'])
+
+    cff = (REPO_ROOT / 'CITATION.cff').read_text()
+    assert '10.5281/zenodo.25378561' in cff
+    assert 'grey-nearing/latent-da-paper' in cff
+
+    readme = (REPO_ROOT / 'README.md').read_text()
+    assert '10.5281/zenodo.25378561' in readme
+    assert 'Gauged vs. Ungauged DA' in readme
+    assert 'gauged/ungauged' not in readme.lower()
+
+    # Dry-run of RivRetrieve script succeeds without network or R
+    res = subprocess.run(
+        [sys.executable, str(REPO_ROOT / 'scripts' / 'download_streamflow_rivretrieve.py'), '--dry-run'],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert '4244 RivRetrieve-supported' in res.stderr or '4244 RivRetrieve-supported' in res.stdout

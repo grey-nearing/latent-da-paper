@@ -189,11 +189,6 @@ def all_da_configs() -> list[str]:
     return sorted(ids)
 
 
-def all_pp_configs() -> list[str]:
-    """List the 20 released PP identifiers in increasing ``kappa`` order."""
-    return [pp_config(k) for k in config.PP_KAPPAS]
-
-
 def window_pool(window: int) -> list[str]:
     """List the 28 DA identifiers with the given window length."""
     return [c for c in all_da_configs() if parse_da(c).window == window]

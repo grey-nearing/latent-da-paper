@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+title: "Analysis code for: Bridging global AI hydrological models and local gauge observations via latent data assimilation"
+message: "If you use this codebase or companion Zenodo archive, please cite the paper and data archive below."
+type: software
+version: "1.0.0"
+date-released: "2026-12-18"
+license: Apache-2.0
+repository-code: "https://github.com/grey-nearing/latent-da-paper"
+doi: "10.5281/zenodo.25378561"
+url: "https://doi.org/10.5281/zenodo.25378561"
+authors:
+  - family-names: Ruparell
+    given-names: Karan
+    orcid: "https://orcid.org/0009-0005-9269-2466"
+    affiliation: "Google Research, Zurich, Switzerland; European Centre for Medium-Range Weather Forecasts (ECMWF), Reading, UK; Department of Meteorology, University of Reading, Reading, UK"
+  - family-names: Taccari
+    given-names: Maria Luisa
+    orcid: "https://orcid.org/0000-0001-8022-3682"
+    affiliation: "European Centre for Medium-Range Weather Forecasts (ECMWF), Reading, UK"
+  - family-names: Prudhomme
+    given-names: Christel
+    orcid: "https://orcid.org/0000-0003-1722-2497"
+    affiliation: "European Centre for Medium-Range Weather Forecasts (ECMWF), Reading, UK"
+  - family-names: Pappenberger
+    given-names: Florian
+    orcid: "https://orcid.org/0000-0003-1766-2898"
+    affiliation: "European Centre for Medium-Range Weather Forecasts (ECMWF), Reading, UK"
+  - family-names: Nearing
+    given-names: Grey
+    orcid: "https://orcid.org/0000-0001-7031-6770"
+    affiliation: "Google Research, Zurich, Switzerland"
+keywords:
+  - hydrology
+  - streamflow forecasting
+  - data assimilation
+  - variational data assimilation
+  - machine learning
+  - LSTM
+  - Caravan
+  - flood forecasting
+  - Open Hydro Net
+references:
+  - type: software
+    title: "OpenHydroNet: Riverine flood forecasting models of Google Flood Hub (googlehydrology)"
+    version: "v1.14.0"
+    doi: "10.5281/zenodo.23727465"
+    repository-code: "https://github.com/google-research/flood-forecasting"

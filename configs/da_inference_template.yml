@@ -1,0 +1,38 @@
+# Template googlehydrology variational data assimilation inference config.
+# Populate paths to Caravan-MultiMet v1.1, attributes.zarr, streamflow.zarr,
+# and set the per-setting hyperparameters from configs/da_sweep_grid.csv.
+#
+# Reference base checkpoint:
+#   google-research/flood-forecasting (v1.14.0, doi:10.5281/zenodo.23727465)
+#   pretrained-models/google-floodhub-settings-110-epochs/model_epoch110.pt
+
+run_dir: /path/to/pretrained-models/google-floodhub-settings-110-epochs
+epoch: 110
+
+# Input data stores
+dynamics_data_dir: /path/to/Caravan-MultiMet/v1.1
+statics_data_path: /path/to/evaluation_metrics/attributes.zarr
+targets_data_path: /path/to/streamflow.zarr
+test_basin_file: /path/to/evaluation_metrics/evaluation_basins.txt
+
+# Evaluation window (2018 supplies 365-day meteorological warm-up and
+# trailing late-2018 streamflow observations for early-2019 issue dates)
+test_start_date: 01/01/2019
+test_end_date: 31/12/2022
+
+# Variational data assimilation settings (example: HS_w90_lr0.01_r1)
+data_assimilation:
+  enabled: true
+  # One of: [static_embedding] (S),
+  #         [static_embedding, hindcast_embedding] (HS),
+  #         [static_embedding, hindcast_embedding, forecast_embedding] (T)
+  components:
+    - static_embedding
+    - hindcast_embedding
+  window_size: 90                 # w in {7, 14, 30, 90} days
+  learning_rate: 0.01             # eta_dyn in {1e-4, 1e-3, 1e-2, 1e-1}
+  static_learning_rate_ratio: 1.0 # alpha = eta_s / eta_dyn in {0.1, 0.3, 1.0}
+  background_weight: 0.25         # lambda_bg (fixed across all 112 settings)
+  max_steps: 50                   # K_max (fixed across all 112 settings)
+  early_stopping_tolerance: 0.05  # delta_tol = 5% (fixed across all 112 settings)
+  clip_gradient_norm: 1.0
