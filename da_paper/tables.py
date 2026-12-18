@@ -85,11 +85,12 @@ def tex_tabular(
 
 def markdown_table(header: list[str], body: list[list[str]]) -> str:
     """Assemble a GitHub-flavoured Markdown table from string cells."""
+    esc = lambda cell: str(cell).replace('|', r'\|')
     lines = [
-        '| ' + ' | '.join(header) + ' |',
+        '| ' + ' | '.join(esc(h) for h in header) + ' |',
         '|' + '|'.join(['---'] * len(header)) + '|',
     ]
-    lines += ['| ' + ' | '.join(row) + ' |' for row in body]
+    lines += ['| ' + ' | '.join(esc(c) for c in row) + ' |' for row in body]
     return '\n'.join(lines) + '\n'
 
 
