@@ -305,7 +305,7 @@ def plot_risk_return(
             marker='X',
             markersize=11,
             color='black',
-            label='Baseline model',
+            label='Model without assimilation',
         ),
         Line2D(
             [],

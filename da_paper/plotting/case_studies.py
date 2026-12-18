@@ -62,7 +62,7 @@ def case_study_summary_table(
                 'area_km2': float(meta['area_km2']),
                 'koppen_symbol': str(meta['koppen_symbol']),
                 'rho_q1': float(meta['rho_q1']),
-                'method': m_name,
+                'method': 'Model without assimilation' if m_name == 'Baseline' else m_name,
             }
             for lead in (1, 7):
                 s_all = sub_b[(sub_b[config.CONFIG] == m_name) & (sub_b[config.LEAD] == lead)]
@@ -166,7 +166,7 @@ def plot_case_studies(
             ax_q.plot(m_df['valid_date'], m_df['q_sim'], color=color, ls=ls, lw=lw, zorder=zo)
             ymax = max(ymax, float(np.nanmax(m_df['q_sim'].to_numpy())))
             val_nse = metrics.nse(m_df['q_obs'].to_numpy(), m_df['q_sim'].to_numpy())
-            short = 'Base' if m_name == 'Baseline' else ('Global DA (g/u)' if m_name == config.GLOBAL_DA_SPLIT else 'Oracle DA')
+            short = 'No DA' if m_name == 'Baseline' else ('Global DA (g/u)' if m_name == config.GLOBAL_DA_SPLIT else 'Oracle DA')
             nse_parts.append(f'{short} {val_nse:.2f}')
 
         ylim_top = ymax * 1.16
@@ -188,7 +188,7 @@ def plot_case_studies(
 
     handles = [
         Line2D([], [], color='black', lw=1.8, label='Observed'),
-        Line2D([], [], color='#80868b', ls='--', lw=1.8, label='Baseline model'),
+        Line2D([], [], color='#80868b', ls='--', lw=1.8, label='Model without assimilation'),
         Line2D([], [], color=style.COLOURS[config.GLOBAL_DA_SPLIT], lw=2.0, label=config.GLOBAL_DA_SPLIT),
         Line2D([], [], color=style.COLOURS[config.ORACLE_DA], ls='--', lw=1.8, label='Oracle DA (in-sample)'),
         Patch(facecolor=style.RAIN_COLOUR, label='Rain'),

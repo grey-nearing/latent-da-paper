@@ -156,7 +156,10 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
         'median_hist_years_qc10': float(np.median(n_yrs[qc10])),
     }
 
-    # Table D1: Causal 7-day onset (+/-2d) across all 7 models and 4 RPs
+    # Table D1: Strictly causal 7-day horizon event detection across all 7 models and 4 RPs
+    def _disp(m: str) -> str:
+        return 'Model without assimilation' if m == 'Baseline' else m
+
     d1_rows = []
     for r_i, rp in enumerate(rps):
         for m_name in models:
@@ -164,17 +167,17 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
             d1_rows.append(
                 {
                     'return_period_yr': int(rp),
-                    'method': m_name,
+                    'method': _disp(m_name),
                     **s,
                 }
             )
     table_d1 = pd.DataFrame(d1_rows)
 
-    # Table D2: Lead-resolved upward-crossing F1 (+/-2d) across t+1..t+7
+    # Table D2: Strictly causal lead-resolved upward-crossing F1 across t+1..t+7
     d2_rows = []
     for r_i, rp in enumerate(rps):
         for m_name in models:
-            row = {'return_period_yr': int(rp), 'method': m_name}
+            row = {'return_period_yr': int(rp), 'method': _disp(m_name)}
             for l_i in range(7):
                 row[f't+{l_i + 1}'] = summarize_4(
                     f2[:, m_idx[m_name], l_i, r_i, w2, :]
@@ -182,18 +185,16 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
             d2_rows.append(row)
     table_d2 = pd.DataFrame(d2_rows)
 
-    # Table D3: 5-year decomposition (strictly causal Recall, Precision, CSI)
+    # Table D3: Strictly causal 5-year decomposition (Recall, Precision, CSI)
     r5 = rps.index(5.0)
     d3_rows = []
-    for metric_key in ('Causal Recall', 'Precision', 'CSI'):
+    for metric_key in ('Recall', 'Precision', 'CSI'):
         for m_name in models:
-            row = {'metric': metric_key, 'method': m_name}
+            row = {'metric': metric_key, 'method': _disp(m_name)}
             for l_i in range(7):
                 s = summarize_4(f2[:, m_idx[m_name], l_i, r5, w2, :])
-                c_tot = f2c[:, m_idx[m_name], l_i, r5, :].sum(axis=0).astype(float)
-                rec_c = c_tot[0] / c_tot[1] if c_tot[1] > 0 else np.nan
-                if metric_key == 'Causal Recall':
-                    row[f't+{l_i + 1}'] = float(rec_c)
+                if metric_key == 'Recall':
+                    row[f't+{l_i + 1}'] = s['recall']
                 elif metric_key == 'Precision':
                     row[f't+{l_i + 1}'] = s['precision']
                 else:
@@ -201,7 +202,7 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
             d3_rows.append(row)
     table_d3 = pd.DataFrame(d3_rows)
 
-    # Table D4: Exact-day exceedance & flood-phase decomposition (5-yr, t+1, t+3, t+7)
+    # Table D4: Exact-day exceedance & issue-date state decomposition (5-yr, t+1, t+3, t+7)
     d4_rows = []
     for lead in (1, 3, 7):
         l_i = lead - 1
@@ -214,7 +215,7 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
                 {
                     'rp_yr': 5,
                     'lead': lead,
-                    'method': m_name,
+                    'method': _disp(m_name),
                     'all_pod': all_d['pod'],
                     'all_prec': all_d['precision'],
                     'all_far': all_d['far'],
@@ -232,7 +233,7 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
     d5_rows = []
     for kind in ('Median signed FHV (%)', 'Median |FHV| (%)'):
         for m_name in models:
-            row = {'metric': kind, 'method': m_name}
+            row = {'metric': kind, 'method': _disp(m_name)}
             for l_i in range(7):
                 vals = fhv[:, m_idx[m_name], l_i]
                 vals = vals[np.isfinite(vals)]
@@ -246,11 +247,11 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
 
     fhv_iqr = {}
     for m_name in ('Baseline', 'Global DA', 'Global DA (gauged/ungauged)'):
-        fhv_iqr[m_name] = {}
+        fhv_iqr[_disp(m_name)] = {}
         for lead in (1, 7):
             v = np.abs(fhv[:, m_idx[m_name], lead - 1])
             v = v[np.isfinite(v)]
-            fhv_iqr[m_name][f't+{lead}'] = (
+            fhv_iqr[_disp(m_name)][f't+{lead}'] = (
                 float(np.quantile(v, 0.25)),
                 float(np.quantile(v, 0.75)),
             )
@@ -271,7 +272,7 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
             res = stats.wilcoxon(diff, zero_method='wilcox', alternative='two-sided')
             fhv_wilc_rows.append(
                 {
-                    'comparison': f'{m_a} vs. {m_b}',
+                    'comparison': f'{_disp(m_a)} vs. {_disp(m_b)}',
                     'lead': lead,
                     'n': int(ok.sum()),
                     'median_abs_a': float(np.median(va[ok])),
@@ -285,12 +286,12 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
 
     # Table D6: Paired basin-cluster bootstrap (2,000 resamples)
     boot_specs = [
-        ('Global DA', 'Baseline', 'Causal 7d', (2.0, 5.0, 10.0, 25.0)),
-        ('Global DA (gauged/ungauged)', 'Baseline', 'Causal 7d', (2.0, 5.0, 10.0, 25.0)),
-        ('Global DA', 'Global PP', 'Causal 7d', (2.0, 5.0, 10.0, 25.0)),
-        ('Global DA (gauged/ungauged)', 'Global PP', 'Causal 7d', (2.0, 5.0, 10.0, 25.0)),
-        ('Per-basin DA', 'Per-basin PP', 'Causal 7d', (2.0, 5.0, 10.0, 25.0)),
-        ('Global DA (gauged/ungauged)', 'Global DA', 'Causal 7d', (2.0, 5.0, 10.0, 25.0)),
+        ('Global DA', 'Baseline', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        ('Global DA (gauged/ungauged)', 'Baseline', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        ('Global DA', 'Global PP', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        ('Global DA (gauged/ungauged)', 'Global PP', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        ('Per-basin DA', 'Per-basin PP', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
+        ('Global DA (gauged/ungauged)', 'Global DA', '7-day horizon', (2.0, 5.0, 10.0, 25.0)),
         ('Global DA', 'Global PP', 't+3', (5.0, 10.0)),
         ('Global DA (gauged/ungauged)', 'Global PP', 't+3', (5.0, 10.0)),
         ('Global DA', 'Global PP', 't+7', (5.0, 10.0)),
@@ -300,7 +301,7 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
     for m_a, m_b, horizon, rp_list in boot_specs:
         for rp in rp_list:
             r_i = rps.index(rp)
-            if horizon == 'Causal 7d':
+            if horizon == '7-day horizon':
                 ca = f1[:, m_idx[m_a], r_i, w2, :]
                 cb = f1[:, m_idx[m_b], r_i, w2, :]
             else:
@@ -310,7 +311,7 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
             res = paired_bootstrap_f1(ca, cb, n_boot=2000, seed=12345)
             d6_rows.append(
                 {
-                    'comparison': f'{m_a} vs. {m_b}',
+                    'comparison': f'{_disp(m_a)} vs. {_disp(m_b)}',
                     'horizon': horizon,
                     'return_period_yr': int(rp),
                     **res,
@@ -329,7 +330,7 @@ def compute_all_tables(rp_stats: dict[str, np.ndarray]) -> dict[str, object]:
         sens[label] = {
             'n_gauges': int(mask.sum()),
             'f1': {
-                m_name: round(summarize_4(sub_f1[:, m_idx[m_name], r5, w_use, :])['f1'], 3)
+                _disp(m_name): round(summarize_4(sub_f1[:, m_idx[m_name], r5, w_use, :])['f1'], 3)
                 for m_name in ('Baseline', 'Global DA', 'Global DA (gauged/ungauged)', 'Global PP', 'Per-basin DA')
             },
         }

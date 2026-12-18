@@ -80,8 +80,8 @@ def plot_flood_return_periods(rp_stats: dict[str, np.ndarray]) -> plt.Figure:
         )
     ax.set_xticks(x_rp)
     ax.set_xticklabels([f'{int(r)}-yr' for r in rps])
-    ax.set_ylabel('Flood-onset F1 score (±2 d)')
-    ax.set_title(f'(a) Causal 7-day onset F1 (N = {int(qc10.sum()):,})', loc='left', fontsize=11.8)
+    ax.set_ylabel('Threshold-crossing F1 score')
+    ax.set_title(f'(a) 7-day horizon event F1 (N = {int(qc10.sum()):,})', loc='left', fontsize=11.8)
     ax.set_ylim(0.0, 0.52)
     ax.grid(visible=True, linestyle='--', alpha=0.4)
 
@@ -99,8 +99,8 @@ def plot_flood_return_periods(rp_stats: dict[str, np.ndarray]) -> plt.Figure:
         )
     ax.set_xticks(leads)
     ax.set_xlabel('Lead time (days)')
-    ax.set_ylabel('5-year crossing F1 score (±2 d)')
-    ax.set_title('(b) 5-year flood detection by lead time', loc='left', fontsize=11.8)
+    ax.set_ylabel('5-year crossing F1 score')
+    ax.set_title('(b) 5-year return-period detection by lead time', loc='left', fontsize=11.8)
     ax.grid(visible=True, linestyle='--', alpha=0.4)
 
     # (c) High-flow peak-volume bias |FHV| across lead times t+1..t+7
@@ -139,15 +139,16 @@ def plot_flood_return_periods(rp_stats: dict[str, np.ndarray]) -> plt.Figure:
         )
     ax.set_xticks(x_g)
     ax.set_xticklabels(groups)
-    ax.set_ylabel('5-year causal 7-day F1 (±2 d)')
-    ax.set_title('(d) 5-year flood detection: gauged vs. ungauged', loc='left', fontsize=11.8)
+    ax.set_ylabel('5-year 7-day event F1')
+    ax.set_title('(d) 5-year return-period detection: gauged vs. ungauged', loc='left', fontsize=11.8)
     ax.set_ylim(0.0, 0.42)
     ax.grid(visible=True, axis='y', linestyle='--', alpha=0.4)
 
     handles = [
         Line2D(
             [], [], color=style.COLOURS[m], ls=style.LINESTYLES[m],
-            marker=MARKERS[m], ms=6.0, lw=2.0, label=m,
+            marker=MARKERS[m], ms=6.0, lw=2.0,
+            label='Model without assimilation' if m == 'Baseline' else m,
         )
         for m in PLOT_MODELS
     ]

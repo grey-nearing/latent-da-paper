@@ -88,14 +88,14 @@ def build_table03(
         base_p10_1 = summ.loc[(config.GLOBAL_DA, 1), 'p10_nse_base']
         base_p10_7 = summ.loc[(config.GLOBAL_DA, 7), 'p10_nse_base']
         rows.append({
-            'panel': panel_lbl, 'n': len(bset), 'method': 'Baseline NSE',
+            'panel': panel_lbl, 'n': len(bset), 'method': 'NSE without assimilation',
             **{f't+{l}': base_vals[l - 1] for l in config.LEADS},
             'iqr_t1': base_iqr1, 'iqr_t7': base_iqr7,
             'p10_t1': base_p10_1, 'p10_t7': base_p10_7,
             'imp_t1': np.nan, 'imp_t7': np.nan,
         })
         base_str = [
-            panel_lbl, 'Baseline NSE',
+            panel_lbl, 'NSE without assimilation',
             *[f'{v:.3f}' for v in base_vals],
             f'{base_iqr1:.3f}', f'{base_iqr7:.3f}',
             f'{base_p10_1:.2f}', f'{base_p10_7:.2f}', '–', '–',
@@ -227,8 +227,8 @@ def build_table06_kge(
         if c_i > 0:
             midrules.append(len(tex_rows))
         # Baseline median row
-        b_row = {'component': label, 'method': 'Baseline (median)'}
-        b_cells = [label, 'Baseline (median)']
+        b_row = {'component': label, 'method': 'Model without assimilation (median)'}
+        b_cells = [label, 'Model without assimilation (median)']
         for (_, bset), tag in zip(subsets, ('all', 'gauged', 'ungauged'), strict=True):
             sub = kge[(kge[config.CONFIG] == config.GLOBAL_DA) & kge[config.BASIN].isin(bset)]
             for l in leads:
@@ -487,7 +487,7 @@ def _write_flood_rp_tables(out_dir, rp_res: dict) -> None:
 
     # D4
     d4 = rp_res['table_d4']
-    hdr4 = ['RP', 'Lead', 'Method', 'All POD', 'All Prec.', 'All FAR', 'All CSI', 'Pre POD', 'Pre FAR', 'Pre CSI', 'Ong POD', 'Ong FAR']
+    hdr4 = ['RP', 'Lead', 'Method', 'All POD', 'All Prec.', 'All FAR', 'All CSI', 'Below POD', 'Below FAR', 'Below CSI', 'Above POD', 'Above FAR']
     r4 = [
         [
             f"{int(r['rp_yr'])}-yr", f"t+{int(r['lead'])}", str(r['method']),

@@ -140,27 +140,27 @@ def plot_skill_distribution(
         )
         for m in methods
     ] + [
-        Line2D([], [], color='black', linewidth=1.6, label='Baseline (0%)'),
+        Line2D([], [], color='black', linewidth=1.6, label='Model without assimilation (0%)'),
         Line2D([], [], color='#9aa0a6', linestyle=':', linewidth=0.9, label='Median basin'),
     ]
     legend_y = axes[1].get_position().y0 - LEGEND_GAP
     fig.legend(
         handles=line_handles, loc='upper center',
         bbox_to_anchor=(0.5, legend_y), ncol=4,
-        handlelength=2.4, columnspacing=1.5, fontsize=10.2,
+        handlelength=2.4, columnspacing=1.2, fontsize=9.8,
     )
 
     box_handles = [
         Patch(facecolor=style.COLOURS[m], edgecolor='black', label=m)
         for m in (config.BASELINE, *methods)
     ]
-    box_handles[0].set_label('Baseline model')
+    box_handles[0].set_label('Model without assimilation')
     box_handles += [
         Line2D([], [], color='black', linewidth=1.8, label='Median'),
         Patch(facecolor='white', edgecolor='black', label='Box = IQR, whiskers = 10th–90th pct'),
         Line2D(
             [], [], color='black', linestyle='--', linewidth=1.6,
-            label=f'Baseline median, 1-day ({reference:.2f})',
+            label=f'1-day lead median without assimilation ({reference:.2f})',
         ),
     ]
     fig.legend(

@@ -30,6 +30,9 @@ BANNED_TERMS = (
     r'\btwo-tier\b',
     r'\bunseen\b',
     r'\bcohort\b',
+    r'\bbaseline\b',
+    r'\bstratif\w*',
+    r'\bflood-onset\b',
 )
 
 

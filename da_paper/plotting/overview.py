@@ -327,7 +327,7 @@ def plot_baseline_nse_map(
             )
 
     ax.set_title(
-        f'Baseline 1-day forecast NSE (N = {len(vals):,}; 2019–2022) — '
+        f'1-day lead-time NSE without assimilation (N = {len(vals):,}; 2019–2022) — '
         f'overall median {np.nanmedian(vals):.2f} '
         f'(gauged {np.nanmedian(vals[g_mask]):.2f}, '
         f'ungauged {np.nanmedian(vals[~g_mask]):.2f})',
@@ -356,7 +356,7 @@ def plot_baseline_nse_map(
             ha='center', va='center', fontsize=9.0, fontweight='bold',
             color='white' if lum < 0.52 else 'black', transform=bar.ax.transData,
         )
-    bar.set_label('Baseline 1-day NSE (without data assimilation)', fontsize=11.0, fontweight='bold')
+    bar.set_label('NSE without assimilation (1-day lead time)', fontsize=11.0, fontweight='bold')
     bar.outline.set_linewidth(0.6)
     return fig
 

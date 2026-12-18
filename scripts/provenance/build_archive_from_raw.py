@@ -390,9 +390,14 @@ def _crossings_from_series(
     return np.where(diff > 0.5)[0], np.where(np.isnan(diff))[0]
 
 
-def _match_crossings(
-    a_idx: np.ndarray, b_idx: np.ndarray, b_nan_idx: np.ndarray, w: int
+def _match_crossings_causal(
+    a_idx: np.ndarray,
+    b_idx: np.ndarray,
+    b_nan_idx: np.ndarray,
+    lo_tol: int,
+    hi_tol: int,
 ) -> tuple[int, int]:
+    """Match events in ``a_idx`` against ``b_idx`` inside ``[ai - lo_tol, ai + hi_tol]``."""
     if len(a_idx) == 0:
         return 0, 0
     tp = 0
@@ -400,18 +405,16 @@ def _match_crossings(
     has_nan = len(b_nan_idx) > 0
     has_b = len(b_idx) > 0
     for ai in a_idx:
+        lo = ai - lo_tol
+        hi = ai + hi_tol
         if has_nan:
-            pos = np.searchsorted(b_nan_idx, ai)
-            if (pos < len(b_nan_idx) and b_nan_idx[pos] - ai <= w) or (
-                pos > 0 and ai - b_nan_idx[pos - 1] <= w
-            ):
+            pos = np.searchsorted(b_nan_idx, lo)
+            if pos < len(b_nan_idx) and b_nan_idx[pos] <= hi:
                 continue
         tot += 1
         if has_b:
-            pos = np.searchsorted(b_idx, ai)
-            if (pos < len(b_idx) and b_idx[pos] - ai <= w) or (
-                pos > 0 and ai - b_idx[pos - 1] <= w
-            ):
+            pos = np.searchsorted(b_idx, lo)
+            if pos < len(b_idx) and b_idx[pos] <= hi:
                 tp += 1
     return tp, tot
 
@@ -476,7 +479,21 @@ def _eval_causal_7d_one_basin(
             if not np.all(obs_fin[lo:hi]):
                 continue
             n_pred += 1
-            if np.any(obs_onset_mask[lo:hi]):
+            hit_p = False
+            for d_star in range(lo, hi):
+                if not obs_onset_mask[d_star]:
+                    continue
+                min_l = max(1, dp - d_star + 1)
+                if min_l > 7:
+                    continue
+                for l_idx in range(min_l - 1, 7):
+                    lead = l_idx + 1
+                    if dp >= lead and sim_exceed[dp, l_idx] and (not obs_above[dp - lead]):
+                        hit_p = True
+                        break
+                if hit_p:
+                    break
+            if hit_p:
                 tp_prec += 1
         out[w] = (tp_rec, n_obs, tp_prec, n_pred)
     return out
@@ -555,8 +572,12 @@ def _worker_rp(bi: int):
                     o_c, o_n = oc
                     s_c, s_n = _crossings_from_series(sl, thr)
                     for w_idx, w in enumerate(WINDOWS):
-                        tp_r, n_o = _match_crossings(o_c, s_c, s_n, w)
-                        tp_p, n_s = _match_crossings(s_c, o_c, o_n, w)
+                        # Strictly causal window: forecast issue date t = dp - lead < d*
+                        # Recall (given obs d*): dp in [d* - w, d* + min(w, lead - 1)]
+                        # Precision (given pred dp): d* in [dp - min(w, lead - 1), dp + w]
+                        c_tol = min(w, lead - 1)
+                        tp_r, n_o = _match_crossings_causal(o_c, s_c, s_n, w, c_tol)
+                        tp_p, n_s = _match_crossings_causal(s_c, o_c, o_n, c_tol, w)
                         f2[m_idx, l_idx, r_idx, w_idx] = (tp_r, n_o, tp_p, n_s)
                     hi_off = min(2, lead - 1)
                     if len(o_c) > 0:

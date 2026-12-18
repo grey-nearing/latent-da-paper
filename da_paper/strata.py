@@ -82,7 +82,7 @@ FLOW_PERSISTENCE = Characteristic(
 )
 BASELINE_NSE = Characteristic(
     'nse_base_1',
-    'Baseline NSE, 1-day lead',
+    'NSE without assimilation (1-day lead)',
     (-INF, 0.2, 0.6, 0.85, INF),
     ('Poor', 'Weak', 'Good', 'Strong'),
 )

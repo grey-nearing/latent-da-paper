@@ -202,5 +202,5 @@ def window_pool(window: int) -> list[str]:
 def scheme_label(name: str) -> str:
     """Return the paper label of a scheme for table rows."""
     if name == config.BASELINE:
-        return 'Baseline model'
+        return 'Model without assimilation'
     return name

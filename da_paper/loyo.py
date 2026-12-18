@@ -468,13 +468,14 @@ def paired_wilcoxon_table(
                 res = stats.wilcoxon(
                     diff, zero_method='wilcox', alternative='two-sided'
                 )
+                disp_b = 'Model without assimilation' if m_b == 'Baseline' else m_b
                 rows.append(
                     {
                         'subset': subset_name,
                         'lead': int(lead),
-                        'comparison': f'{m_a} vs. {m_b}',
+                        'comparison': f'{m_a} vs. {disp_b}',
                         'method_a': m_a,
-                        'method_b': m_b,
+                        'method_b': disp_b,
                         'n': int(len(diff)),
                         'median_a_pct': float(np.median(a)),
                         'median_b_pct': float(np.median(b)),
