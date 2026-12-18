@@ -12,10 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Generate every figure of the manuscript (Figs. 2-10, C1-C2, D1) from scratch.
+"""Generate every figure of the manuscript (Figs. 2-8, C1, E1-E2) from scratch.
 
-Note: Catchment-characteristics skill stratification is rendered as native
-color-coded tables (Table 7 in Sect. 3.5 and Table C2 in Appendix C) by
+Note: Catchment-characteristics skill is rendered as native color-coded
+tables (Table 7 in Sect. 3.5 and Table E1 in Appendix E) by
 ``scripts/make_tables.py``.
 """
 
@@ -90,58 +90,41 @@ def _fig03(inp: _Inputs) -> None:
 
 
 def _fig04(inp: _Inputs) -> None:
-    fig = overview.plot_baseline_nse_map(
-        inp.protocol.skill, inp.protocol.metadata, inp.get_backdrop()
-    )
-    style.save(fig, inp.paths.figures, 'fig04_baseline_nse_map')
+    fig = cdf.plot_skill_distribution(inp.protocol.skill, MAIN_METHODS)
+    style.save(fig, inp.paths.figures, 'fig04_skill_distribution')
 
 
 def _fig05(inp: _Inputs) -> None:
-    fig = cdf.plot_skill_distribution(inp.protocol.skill, MAIN_METHODS)
-    style.save(fig, inp.paths.figures, 'fig05_skill_distribution')
-
-
-def _fig06(inp: _Inputs) -> None:
     fig = overview.plot_gauged_vs_ungauged_skill(
         inp.protocol.skill, inp.protocol.metadata
     )
-    style.save(fig, inp.paths.figures, 'fig06_gauged_vs_ungauged')
+    style.save(fig, inp.paths.figures, 'fig05_gauged_vs_ungauged')
 
 
-def _fig07(inp: _Inputs) -> None:
-    choice = inp.protocol.in_sample.set_index('method').loc[
-        config.GLOBAL_DA, 'global_choice'
-    ]
-    fig = risk_return.plot_risk_return(
-        inp.protocol.in_sample_skill, inp.protocol.skill, str(choice)
-    )
-    style.save(fig, inp.paths.figures, 'fig07_risk_return')
-
-
-def _fig08(inp: _Inputs) -> None:
-    fig = overview.plot_risk_return_gauged_ungauged(
+def _fig06(inp: _Inputs) -> None:
+    fig = risk_return.plot_risk_return_combined(
         inp.protocol.in_sample_skill,
         inp.protocol.skill,
         inp.protocol.metadata,
         inp.protocol.in_sample,
     )
-    style.save(fig, inp.paths.figures, 'fig08_risk_return_gauged_ungauged')
+    style.save(fig, inp.paths.figures, 'fig06_risk_return')
 
 
-def _fig09(inp: _Inputs) -> None:
+def _fig07(inp: _Inputs) -> None:
     fig = maps.plot_skill_maps(
         inp.protocol.skill,
         inp.basins,
         (config.GLOBAL_DA_SPLIT, config.ORACLE_DA),
         inp.get_backdrop(),
     )
-    style.save(fig, inp.paths.figures, 'fig09_skill_map')
+    style.save(fig, inp.paths.figures, 'fig07_skill_map')
 
 
-def _fig10(inp: _Inputs) -> None:
+def _fig08(inp: _Inputs) -> None:
     cases, forecasts, forcing = io.load_case_studies(inp.paths)
     fig = case_studies.plot_case_studies(cases, forecasts, forcing)
-    style.save(fig, inp.paths.figures, 'fig10_case_studies')
+    style.save(fig, inp.paths.figures, 'fig08_case_studies')
 
 
 def _figC1(inp: _Inputs) -> None:
@@ -173,8 +156,6 @@ FIGURES: dict[str, Callable[[_Inputs], None]] = {
     '6': _fig06,
     '7': _fig07,
     '8': _fig08,
-    '9': _fig09,
-    '10': _fig10,
     'C1': _figC1,
     'E1': _figE1,
     'E2': _figE2,

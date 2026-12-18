@@ -381,3 +381,286 @@ def plot_risk_return(
         legend.get_title().set_ha('left')
         fig.add_artist(legend)
     return fig
+
+
+def plot_risk_return_combined(
+    in_sample_skill: pd.DataFrame,
+    scheme_skill: pd.DataFrame,
+    metadata: pd.DataFrame,
+    in_sample_choices: pd.DataFrame,
+) -> plt.Figure:
+    """Draw the combined 2x2 risk-return figure (Fig. 6).
+
+    Top row: all 4,499 gauges over (a) 1-3 d and (b) 4-7 d lead times.
+    Bottom row: 4-7 d lead times split by training membership into
+    (c) gauged (N = 3,094) and (d) ungauged (N = 1,405) catchments.
+    """
+    gauged_set = set(metadata.loc[metadata['is_gauged'], config.BASIN])
+    ungauged_set = set(metadata.loc[~metadata['is_gauged'], config.BASIN])
+    all_set = set(metadata[config.BASIN])
+    choice_map = in_sample_choices.set_index('method')['global_choice'].to_dict()
+
+    lr_colours = style.learning_rate_colours()
+    da = in_sample_skill[in_sample_skill[config.CONFIG].map(names.is_da)]
+
+    fig, axes = plt.subplots(2, 2, figsize=(12.8, 10.8))
+    fig.subplots_adjust(
+        left=0.075, right=0.985, top=0.955, bottom=0.165, wspace=0.22, hspace=0.32
+    )
+
+    # Top row: All gauges (1-3 d and 4-7 d)
+    top_specs = [
+        (
+            f'(a) All gauges (N = {len(all_set):,}), 1–3 d',
+            (1, 2, 3),
+            ((-16, 20), (-1, -162), (-18, 20), (-14, 6)),
+        ),
+        (
+            f'(b) All gauges (N = {len(all_set):,}), 4–7 d',
+            (4, 5, 6, 7),
+            ((-88, -64), (-78, -146), (-86, 14), (-14, 10)),
+        ),
+    ]
+    global_choice = str(choice_map[config.GLOBAL_DA])
+    for ax, (title, leads, offsets) in zip(axes[0], top_specs, strict=True):
+        sweep = loyo.risk_return_table(da, leads)
+        refs = loyo.risk_return_table(scheme_skill, leads)
+        per_basin = (
+            refs.loc[config.PER_BASIN_DA, 'p10'],
+            refs.loc[config.PER_BASIN_DA, 'median'],
+        )
+        gu_split = (
+            refs.loc[config.GLOBAL_DA_SPLIT, 'p10'],
+            refs.loc[config.GLOBAL_DA_SPLIT, 'median'],
+        )
+        oracle = (
+            refs.loc[config.ORACLE_DA, 'p10'],
+            refs.loc[config.ORACLE_DA, 'median'],
+        )
+        off_scale = oracle[1] > OFF_SCALE_FACTOR * sweep['median'].max()
+        points = [*zip(sweep['p10'], sweep['median'], strict=True), per_basin, gu_split]
+        if not off_scale:
+            points.append(oracle)
+        _set_limits(ax, points)
+        if off_scale:
+            lo, hi = ax.get_ylim()
+            ax.set_ylim(lo, hi + 0.16 * (hi - lo))
+        else:
+            lo, hi = ax.get_ylim()
+            ax.set_ylim(lo, hi + 0.08 * (hi - lo))
+        _draw_sweep(ax, sweep, lr_colours)
+
+        star = (
+            sweep.loc[global_choice, 'p10'],
+            sweep.loc[global_choice, 'median'],
+        )
+        ax.scatter(
+            *star,
+            marker='*',
+            s=460,
+            color=style.COLOURS[config.GLOBAL_DA],
+            edgecolor='black',
+            linewidth=0.8,
+            zorder=7,
+        )
+        ax.scatter(
+            *gu_split,
+            marker='*',
+            s=460,
+            color=style.COLOURS[config.GLOBAL_DA_SPLIT],
+            edgecolor='black',
+            linewidth=0.8,
+            zorder=7.5,
+        )
+        _label(ax, star, 'Global DA', offsets[0])
+        _label(ax, gu_split, config.GLOBAL_DA_SPLIT, offsets[1])
+        _reference_marker(ax, per_basin, config.PER_BASIN_DA, offsets[2])
+        if off_scale:
+            corner = (0.955, 0.905)
+            ax.scatter(
+                *corner,
+                transform=ax.transAxes,
+                marker='D',
+                s=200,
+                facecolor=ORACLE_FILL,
+                edgecolor=ORACLE_EDGE,
+                linewidth=2.2,
+                zorder=8,
+                clip_on=False,
+            )
+            ax.annotate(
+                '',
+                xy=(corner[0], corner[1] + 0.08),
+                xytext=(corner[0], corner[1] + 0.02),
+                xycoords='axes fraction',
+                textcoords='axes fraction',
+                arrowprops={
+                    'arrowstyle': '-|>',
+                    'color': 'black',
+                    'linewidth': 1.5,
+                },
+            )
+            ax.annotate(
+                f'Oracle DA ({oracle[1]:+.1f}%, P10 {oracle[0]:+.1f}%)',
+                xy=corner,
+                xycoords='axes fraction',
+                xytext=(-12, 0),
+                textcoords='offset points',
+                ha='right',
+                va='center',
+                fontsize=style.FONT['annotation'] - 0.5,
+            )
+        else:
+            _reference_marker(ax, oracle, config.ORACLE_DA, offsets[3])
+        ax.set_title(title, loc='left', fontsize=style.FONT['label'])
+
+    # Bottom row: 4-7 d split by gauged vs. ungauged
+    bot_specs = [
+        (
+            f'(c) Gauged (in training ≤ 2018; N = {len(gauged_set):,}), 4–7 d',
+            gauged_set,
+            str(choice_map['Global DA (gauged)']),
+            ((-92, 14), (-42, -62), (-14, 0)),
+        ),
+        (
+            f'(d) Ungauged (not in training; N = {len(ungauged_set):,}), 4–7 d',
+            ungauged_set,
+            str(choice_map['Global DA (ungauged)']),
+            ((12, 34), (-38, -36), (-14, -18)),
+        ),
+    ]
+    for ax, (title, bset, choice, offsets) in zip(axes[1], bot_specs, strict=True):
+        da_sub = da[da[config.BASIN].isin(bset)]
+        sc_sub = scheme_skill[scheme_skill[config.BASIN].isin(bset)]
+        sweep = loyo.risk_return_table(da_sub, config.SELECTION_LEADS)
+        refs = loyo.risk_return_table(sc_sub, config.SELECTION_LEADS)
+        pb = (refs.loc[config.PER_BASIN_DA, 'p10'], refs.loc[config.PER_BASIN_DA, 'median'])
+        ora = (refs.loc[config.ORACLE_DA, 'p10'], refs.loc[config.ORACLE_DA, 'median'])
+        off_scale = ora[1] > OFF_SCALE_FACTOR * sweep['median'].max()
+        pts = [*zip(sweep['p10'], sweep['median'], strict=True), pb]
+        if not off_scale:
+            pts.append(ora)
+        _set_limits(ax, pts)
+        lo, hi = ax.get_ylim()
+        ax.set_ylim(lo, hi + (0.26 if off_scale else 0.14) * (hi - lo))
+        _draw_sweep(ax, sweep, lr_colours)
+
+        star = (sweep.loc[choice, 'p10'], sweep.loc[choice, 'median'])
+        ax.scatter(
+            *star,
+            marker='*',
+            s=460,
+            color=style.COLOURS[config.GLOBAL_DA_SPLIT],
+            edgecolor='black',
+            linewidth=0.8,
+            zorder=7,
+        )
+        p_ch = names.parse_da(choice)
+        exp_i = int(round(np.log10(p_ch.learning_rate)))
+        lbl_star = (
+            f'{config.GLOBAL_DA_SPLIT}\n'
+            f'($w={p_ch.window}$ d, $\\eta_{{\\mathrm{{dyn}}}}=10^{{{exp_i}}}$, '
+            f'$\\alpha={p_ch.ratio:g}$)'
+        )
+        _label(ax, star, lbl_star, offsets[0])
+        _reference_marker(ax, pb, config.PER_BASIN_DA, offsets[1])
+
+        if off_scale:
+            corner = (0.955, 0.905)
+            ax.scatter(
+                *corner,
+                transform=ax.transAxes,
+                marker='D',
+                s=200,
+                facecolor=ORACLE_FILL,
+                edgecolor=ORACLE_EDGE,
+                linewidth=2.2,
+                zorder=8,
+                clip_on=False,
+            )
+            ax.annotate(
+                '',
+                xy=(corner[0], corner[1] + 0.08),
+                xytext=(corner[0], corner[1] + 0.02),
+                xycoords='axes fraction',
+                textcoords='axes fraction',
+                arrowprops={
+                    'arrowstyle': '-|>',
+                    'color': 'black',
+                    'linewidth': 1.5,
+                },
+            )
+            ax.annotate(
+                f'Oracle DA ({ora[1]:+.1f}%, P10 {ora[0]:+.1f}%)',
+                xy=corner,
+                xycoords='axes fraction',
+                xytext=(-12, 0),
+                textcoords='offset points',
+                ha='right',
+                va='center',
+                fontsize=style.FONT['annotation'] - 0.5,
+            )
+        else:
+            _reference_marker(ax, ora, config.ORACLE_DA, offsets[2])
+        ax.set_title(title, loc='left', fontsize=style.FONT['label'])
+
+    # Unified bottom legends
+    handles_lr = [
+        Line2D(
+            [], [], linestyle='', marker='o', markersize=9,
+            color=lr_colours[lr], markeredgecolor='black', label=f'{lr:g}',
+        )
+        for lr in config.LEARNING_RATES
+    ]
+    handles_ratio = [
+        Line2D(
+            [], [], linestyle='', marker=m, markersize=9,
+            color='0.75', markeredgecolor='black', label=f'{r:g}',
+        )
+        for r, m in RATIO_MARKERS.items()
+    ]
+    handles_ref = [
+        Line2D([], [], linestyle='', marker='X', markersize=10, color='black',
+               label='Model without assimilation'),
+        Line2D([], [], linestyle='', marker='*', markersize=14,
+               color=style.COLOURS[config.GLOBAL_DA], markeredgecolor='black',
+               label='Global DA'),
+        Line2D([], [], linestyle='', marker='*', markersize=14,
+               color=style.COLOURS[config.GLOBAL_DA_SPLIT], markeredgecolor='black',
+               label=config.GLOBAL_DA_SPLIT),
+        Line2D([], [], linestyle='', marker='D', markersize=8.5,
+               markerfacecolor=style.COLOURS[config.PER_BASIN_DA], markeredgecolor='black',
+               label='Per-basin DA'),
+        Line2D([], [], linestyle='', marker='D', markersize=8.5,
+               markerfacecolor=ORACLE_FILL, markeredgecolor=ORACLE_EDGE, markeredgewidth=2,
+               label='Oracle DA'),
+        Line2D([], [], color='black', linewidth=1.8, marker='o', markersize=7.5,
+               markerfacecolor='none', label='Pareto frontier'),
+        Line2D([], [], linestyle='', marker='o', markersize=6.5, color=STATIC_COLOUR,
+               label='Static only'),
+    ]
+    for x, (ltitle, handles, ncol) in zip(
+        (0.06, 0.28, 0.45),
+        (
+            ('Dynamic learning rate ($\\eta_{\\mathrm{dyn}}$)', handles_lr, 2),
+            ('Static : dynamic ($\\alpha$)', handles_ratio, 2),
+            ('References', handles_ref, 3),
+        ),
+        strict=True,
+    ):
+        legend = fig.legend(
+            handles=handles,
+            title=ltitle,
+            ncol=ncol,
+            loc='upper left',
+            bbox_to_anchor=(x, 0.088),
+            title_fontsize=style.FONT['legend'],
+            fontsize=style.FONT['legend'] - 0.5,
+            handletextpad=0.4,
+            columnspacing=0.9,
+            frameon=False,
+        )
+        legend.get_title().set_fontweight('bold')
+        legend.get_title().set_ha('left')
+        fig.add_artist(legend)
+    return fig
