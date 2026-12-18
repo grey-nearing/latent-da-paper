@@ -238,6 +238,7 @@ def class_table(
     schemes: tuple[str, ...],
     leads: tuple[int, ...] = (1, 7),
     characteristics: tuple[Characteristic, ...] = CHARACTERISTICS,
+    include_koppen: bool = True,
 ) -> pd.DataFrame:
     """Median and 10th-percentile skill score per catchment class.
 
@@ -253,6 +254,9 @@ def class_table(
         Lead times to tabulate.
     characteristics : tuple[Characteristic, ...]
         Characteristics to stratify by.
+    include_koppen : bool
+        If True, append the five Köppen–Geiger climate groups (A–E) as an
+        additional characteristic section.
 
     Returns
     -------
@@ -282,6 +286,21 @@ def class_table(
                 'characteristic': char.label,
                 'class': name,
                 'range': char.range_label(i),
+                'n': len(members),
+            }
+            for lead in leads:
+                for scheme in schemes:
+                    values = members[(scheme, lead)]
+                    row[f'median t+{lead} {scheme}'] = values.median()
+                    row[f'p10 t+{lead} {scheme}'] = values.quantile(0.1)
+            rows.append(row)
+    if include_koppen and 'koppen_group' in basins.columns:
+        for letter, desc in KOPPEN_GROUPS.items():
+            members = wide[basins['koppen_group'] == letter]
+            row = {
+                'characteristic': 'Köppen–Geiger climate group',
+                'class': desc,
+                'range': f'Group {letter}',
                 'n': len(members),
             }
             for lead in leads:

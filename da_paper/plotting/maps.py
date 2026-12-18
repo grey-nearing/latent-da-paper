@@ -144,14 +144,19 @@ def _scatter_by_class(
 
 
 def _colourbar(
-    fig: plt.Figure, ax: plt.Axes, counts: np.ndarray, label: str
+    fig: plt.Figure,
+    ax: plt.Axes,
+    counts: np.ndarray,
+    label: str,
+    dy: float = 0.075,
+    height: float = 0.028,
 ) -> None:
     n_classes = len(CLASS_COLOURS)
     cmap = ListedColormap(CLASS_COLOURS)
     norm = BoundaryNorm(np.arange(n_classes + 1) - 0.5, n_classes)
     pos = ax.get_position()
     cax = fig.add_axes(
-        (pos.x0 + 0.12 * pos.width, pos.y0 - 0.075, 0.76 * pos.width, 0.028)
+        (pos.x0 + 0.12 * pos.width, pos.y0 - dy, 0.76 * pos.width, height)
     )
     bar = fig.colorbar(
         plt.cm.ScalarMappable(norm=norm, cmap=cmap),
@@ -159,7 +164,7 @@ def _colourbar(
         orientation='horizontal',
     )
     bar.set_ticks(np.arange(1, n_classes) - 0.5)
-    bar.set_ticklabels([f'{e:+.0f}%' for e in CLASS_EDGES])
+    bar.set_ticklabels(['0%' if e == 0 else f'{e:+.0f}%' for e in CLASS_EDGES])
     bar.ax.tick_params(labelsize=style.FONT['tick'] - 2, length=2)
     total = counts.sum()
     for k, colour in enumerate(CLASS_COLOURS):
@@ -279,13 +284,15 @@ def _colourbar_custom(
     colours: list,
     tick_labels: list[str],
     label: str,
+    dy: float = 0.075,
+    height: float = 0.028,
 ) -> None:
     n_classes = len(colours)
     cmap = ListedColormap(colours)
     norm = BoundaryNorm(np.arange(n_classes + 1) - 0.5, n_classes)
     pos = ax.get_position()
     cax = fig.add_axes(
-        (pos.x0 + 0.12 * pos.width, pos.y0 - 0.075, 0.76 * pos.width, 0.028)
+        (pos.x0 + 0.12 * pos.width, pos.y0 - dy, 0.76 * pos.width, height)
     )
     bar = fig.colorbar(
         plt.cm.ScalarMappable(norm=norm, cmap=cmap),
@@ -317,6 +324,90 @@ def _colourbar_custom(
     bar.outline.set_linewidth(0.6)
 
 
+def _draw_binned_scatter(
+    ax: plt.Axes,
+    x: np.ndarray,
+    y1: np.ndarray,
+    y7: np.ndarray,
+    edges: np.ndarray,
+    xlim: tuple[float, float],
+    ylim: tuple[float, float],
+    xlabel: str,
+    title: str,
+    show_ylabel: bool = True,
+    note: str | None = None,
+) -> None:
+    """Scatter 1-day and 7-day SSNSE vs. ``x`` with binned median curves & IQR bands."""
+    from scipy.stats import spearmanr
+
+    c1, c7 = '#0072B2', '#D55E00'  # Okabe-Ito CVD-safe blue & vermilion
+    valid = np.isfinite(x) & np.isfinite(y1) & np.isfinite(y7)
+    xv, y1v, y7v = x[valid], y1[valid], y7[valid]
+    r1 = float(spearmanr(xv, y1v).statistic)
+    r7 = float(spearmanr(xv, y7v).statistic)
+
+    in_x = (xv >= xlim[0]) & (xv <= xlim[1])
+    in_y1 = in_x & (y1v >= ylim[0]) & (y1v <= ylim[1])
+    in_y7 = in_x & (y7v >= ylim[0]) & (y7v <= ylim[1])
+
+    ax.axhline(0.0, color='#444444', linestyle='--', linewidth=1.0, zorder=2)
+    ax.scatter(
+        xv[in_y1], y1v[in_y1],
+        s=7, color=c1, alpha=0.14, edgecolors='none', rasterized=True, zorder=2.2,
+    )
+    ax.scatter(
+        xv[in_y7], y7v[in_y7],
+        s=7, color=c7, alpha=0.14, edgecolors='none', rasterized=True, zorder=2.3,
+    )
+
+    for yv, col, lbl, z in (
+        (y1v, c1, f'1-day lead ($r_s$ = {r1:+.2f})', 4.5),
+        (y7v, c7, f'7-day lead ($r_s$ = {r7:+.2f})', 5.0),
+    ):
+        bx, bmed, bq25, bq75 = [], [], [], []
+        for lo, hi in zip(edges[:-1], edges[1:]):
+            m = (xv >= lo) & (xv < hi) if hi < edges[-1] else (xv >= lo) & (xv <= hi)
+            if m.sum() >= 25:
+                mx = float(np.median(xv[m]))
+                if xlim[0] <= mx <= xlim[1]:
+                    bx.append(mx)
+                    bmed.append(float(np.median(yv[m])))
+                    bq25.append(float(np.percentile(yv[m], 25)))
+                    bq75.append(float(np.percentile(yv[m], 75)))
+        bx_a, bmed_a = np.asarray(bx), np.asarray(bmed)
+        ax.fill_between(bx_a, bq25, bq75, color=col, alpha=0.16, linewidth=0, zorder=z - 1.0)
+        # White halo for crisp legibility over scatter cloud
+        ax.plot(bx_a, bmed_a, color='white', linewidth=3.8, zorder=z - 0.1)
+        ax.plot(
+            bx_a, bmed_a,
+            color=col, linewidth=2.2, marker='o', markersize=5.2,
+            markeredgecolor='white', markeredgewidth=0.6,
+            label=lbl, zorder=z,
+        )
+
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
+    ax.yaxis.set_major_formatter(style.percent_formatter(0))
+    ax.set_xlabel(xlabel, fontsize=style.FONT['label'], fontweight='bold')
+    if show_ylabel:
+        ax.set_ylabel('Reduction in model error (%)', fontsize=style.FONT['label'], fontweight='bold')
+    ax.set_title(title, loc='left', fontsize=style.FONT['label'])
+    ax.legend(
+        loc='upper left' if r1 > 0 else 'lower left',
+        frameon=True, facecolor='white', framealpha=0.88, edgecolor='#CCCCCC',
+        fontsize=style.FONT['legend'],
+    )
+    if note:
+        ax.text(
+            0.98, 0.03, note,
+            transform=ax.transAxes, ha='right', va='bottom',
+            fontsize=style.FONT['tick'] - 2, color='#444444',
+            bbox={'facecolor': 'white', 'alpha': 0.85, 'edgecolor': 'none', 'pad': 1.5},
+        )
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+
+
 def plot_spatial_overview(
     skill: pd.DataFrame,
     basins: pd.DataFrame,
@@ -324,16 +415,30 @@ def plot_spatial_overview(
     backdrop: Backdrop,
     scheme: str = config.GLOBAL_DA_SPLIT,
 ) -> plt.Figure:
-    """Draw the coherent 2 x 2 spatial overview map for Section 3.5 (Fig. 7).
+    """Draw the 3 x 2 spatial overview and scatterplots for Section 3.5 (Fig. 7).
 
-    (a) 1-day NSE without assimilation; (b) observed lag-1 streamflow
-    autocorrelation rho_Q(1); (c) 1-day error reduction under ``scheme``;
-    (d) 7-day error reduction under ``scheme``.
+    Row 1: (a) 1-day NSE without assimilation; (b) observed lag-1 streamflow
+    autocorrelation rho_Q(1).
+    Row 2: (c) 1-day error reduction under ``scheme``; (d) 7-day error
+    reduction under ``scheme``.
+    Row 3: (e) 1- and 7-day error reduction vs. 1-day NSE without assimilation
+    (showing the U-shaped relationship); (f) 1- and 7-day error reduction vs.
+    observed streamflow persistence rho_Q(1).
     """
-    fig, axes = plt.subplots(2, 2, figsize=(15, 9.4))
-    fig.subplots_adjust(
-        left=0.04, right=0.99, top=0.945, bottom=0.16, hspace=0.62, wspace=0.08
+    fig = plt.figure(figsize=(15, 15.2))
+    # Row 1 maps: y = 0.745..0.955 (cbar at 0.700..0.717, label ~0.672)
+    # Row 2 maps: y = 0.425..0.635 (cbar at 0.380..0.397, label ~0.352)
+    # Climate legend centered at y = 0.305
+    # Row 3 scatters: y = 0.045..0.238 (2-line title ~0.245..0.275)
+    gs_maps = fig.add_gridspec(
+        2, 2, left=0.05, right=0.985, top=0.955, bottom=0.425, hspace=0.56, wspace=0.09
     )
+    gs_scat = fig.add_gridspec(
+        1, 2, left=0.065, right=0.985, top=0.238, bottom=0.045, wspace=0.12
+    )
+    axes_maps = [[fig.add_subplot(gs_maps[r, c]) for c in range(2)] for r in range(2)]
+    ax_e = fig.add_subplot(gs_scat[0, 0])
+    ax_f = fig.add_subplot(gs_scat[0, 1])
 
     meta = metadata.set_index(config.BASIN).reindex(basins.index)
     lons = basins['gauge_lon'].to_numpy()
@@ -341,7 +446,7 @@ def plot_spatial_overview(
     g_mask = meta['is_gauged'].to_numpy(dtype=bool)
 
     # (a) 1-day NSE without assimilation
-    ax = axes[0, 0]
+    ax = axes_maps[0][0]
     nse1 = basins['nse_base_1'].to_numpy(dtype=float)
     nse_edges = [0.0, 0.2, 0.4, 0.6, 0.75, 0.85]
     cmap_nse = plt.get_cmap('YlGnBu')
@@ -360,10 +465,11 @@ def plot_spatial_overview(
         fig, ax, cnts_a, nse_edges, nse_cols,
         [f'{e:g}' for e in nse_edges],
         '1-day NSE without assimilation',
+        dy=0.044, height=0.017,
     )
 
     # (b) Observed streamflow persistence rho_Q(1)
-    ax = axes[0, 1]
+    ax = axes_maps[0][1]
     rho = basins['rho_q1'].to_numpy(dtype=float)
     rho_edges = [0.5, 0.7, 0.85, 0.95]
     cmap_rho = plt.get_cmap('YlGnBu')
@@ -382,23 +488,20 @@ def plot_spatial_overview(
         fig, ax, cnts_b, rho_edges, rho_cols,
         ['0.50', '0.70', '0.85', '0.95'],
         'Lag-1 streamflow autocorrelation $\\rho_Q(1)$',
+        dy=0.044, height=0.017,
     )
 
     # (c) and (d): 1-day and 7-day error reduction under Gauged vs. Ungauged DA
-    for ax, letter, lead in zip((axes[1, 0], axes[1, 1]), ('c', 'd'), (1, 7), strict=True):
+    lead_vals: dict[int, np.ndarray] = {}
+    for ax, letter, lead in zip((axes_maps[1][0], axes_maps[1][1]), ('c', 'd'), (1, 7), strict=True):
         sub = skill[
             (skill[config.CONFIG] == scheme) & (skill[config.LEAD] == lead)
-        ].dropna(subset=[config.SKILL]).set_index(config.BASIN)
+        ].dropna(subset=[config.SKILL]).set_index(config.BASIN).reindex(basins.index)
         vals = 100.0 * sub[config.SKILL].to_numpy()
-        coords = basins.loc[sub.index]
+        lead_vals[lead] = vals
         _draw_background(ax, backdrop)
         _format_lon_lat(ax)
-        cnts = _scatter_by_class(
-            ax,
-            coords['gauge_lon'].to_numpy(),
-            coords['gauge_lat'].to_numpy(),
-            vals,
-        )
+        cnts = _scatter_by_class(ax, lons, lats, vals)
         ax.set_title(
             f'({letter}) {scheme}, {lead}-day lead time\n'
             f'median reduction {np.median(vals):+.1f}%, '
@@ -407,7 +510,8 @@ def plot_spatial_overview(
             fontsize=style.FONT['label'],
         )
         _colourbar(
-            fig, ax, cnts, f'Reduction in model error at t+{lead} (%)'
+            fig, ax, cnts, f'Reduction in model error at t+{lead} (%)',
+            dy=0.044, height=0.017,
         )
 
     handles = [
@@ -416,10 +520,50 @@ def plot_spatial_overview(
     ]
     fig.legend(
         handles=handles,
-        loc='lower center',
+        loc='center',
         ncol=5,
-        title='Köppen-Geiger climate (Beck et al., 2023)',
+        title='Köppen–Geiger climate map background (Beck et al., 2023)',
         title_fontsize=style.FONT['legend'],
-        bbox_to_anchor=(0.5, -0.04),
+        bbox_to_anchor=(0.52, 0.305),
     )
+
+    # (e) Error reduction vs. 1-day NSE without assimilation (shows U-shape!)
+    pct_below = 100.0 * np.mean(nse1 < -1.0)
+    nse_bin_edges = np.array([-1.0, -0.5, 0.0, 0.2, 0.35, 0.5, 0.65, 0.75, 0.85, 0.92, 1.0])
+    _draw_binned_scatter(
+        ax_e,
+        nse1,
+        lead_vals[1],
+        lead_vals[7],
+        edges=nse_bin_edges,
+        xlim=(-1.0, 1.0),
+        ylim=(-28.0, 102.0),
+        xlabel='1-day NSE without assimilation',
+        title=(
+            '(e) Error reduction vs. 1-day NSE without assimilation\n'
+            f'binned medians & IQR (NSE ≥ −1.0 shown; {pct_below:.0f}% < −1.0)'
+        ),
+        show_ylabel=True,
+        note=None,
+    )
+
+    # (f) Error reduction vs. observed persistence rho_Q(1)
+    rho_bin_edges = np.array([0.2, 0.45, 0.55, 0.65, 0.75, 0.82, 0.88, 0.93, 0.96, 0.985, 1.0])
+    _draw_binned_scatter(
+        ax_f,
+        rho,
+        lead_vals[1],
+        lead_vals[7],
+        edges=rho_bin_edges,
+        xlim=(0.2, 1.0),
+        ylim=(-28.0, 102.0),
+        xlabel='Observed streamflow persistence $\\rho_Q(1)$',
+        title=(
+            '(f) Error reduction vs. streamflow persistence ($\\rho_Q(1)$)\n'
+            f'binned medians & IQR across all {len(basins):,} gauges'
+        ),
+        show_ylabel=False,
+        note=None,
+    )
+
     return fig

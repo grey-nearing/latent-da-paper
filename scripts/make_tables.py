@@ -171,7 +171,7 @@ def build_table04_marginals(in_sample_skill: pd.DataFrame) -> tuple[pd.DataFrame
             ]
             md_rows.append(s)
             tex_rows.append(s)
-    hdr = ['Axis', 'Level', 'Settings', '1–3 d Median (%)', '1–3 d P10 (%)', '4–7 d Median (%)', '4–7 d P10 (%)']
+    hdr = ['Hyperparameter', 'Value', 'Settings', '1–3 d Median (%)', '1–3 d P10 (%)', '4–7 d Median (%)', '4–7 d P10 (%)']
     tex = tables.tex_tabular([hdr], tex_rows, 'llrrrrr', midrules_before=tuple(midrules))
     md = tables.markdown_table(hdr, md_rows)
     return pd.DataFrame(rows), tex, md
@@ -703,17 +703,14 @@ def _main() -> None:
     LOGGER.info("Computing KGE' decomposition on N = %d", len(all_set))
     kge = loyo.kge_table(protocol.sums)
     tables.write_table(out, 'table06_kge_decomposition', *build_table06_kge(kge, subsets_list))
-    # Table 7 (catchment characteristics — replaces old Fig. 7!)
+    # Table 7 (8 catchment & climate characteristics, including Köppen–Geiger climate group)
     basins_df = strata.basin_frame(paths, protocol.skill)
     t7_methods = (config.GLOBAL_DA, config.GLOBAL_DA_SPLIT, config.ORACLE_DA, config.GLOBAL_PP, config.ORACLE_PP)
     tables.write_table(out, 'table07_catchment_characteristics', *build_catchment_table(protocol.skill, basins_df, t7_methods))
-    # Table 8 (Köppen-Geiger)
-    groups = strata.koppen_group(io.load_koppen_classes(paths))
-    tables.write_table(out, 'table08_climate_groups', *build_table08_koppen(protocol.skill, groups))
-    # Table 9 (case studies)
+    # Table 8 (case studies; old climate-group Table 8 merged into Table 7)
     cs_basins, cs_forecasts, cs_forcing = io.load_case_studies(paths)
-    t9_num, t9_tex, t9_md = build_table09_case_studies(cs_basins, cs_forecasts)
-    tables.write_table(out, 'table09_case_studies', t9_num, t9_tex, t9_md)
+    t8_num, t8_tex, t8_md = build_table09_case_studies(cs_basins, cs_forecasts)
+    tables.write_table(out, 'table08_case_studies', t8_num, t8_tex, t8_md)
     # Table B1 (AR(p) sensitivity)
     tables.write_table(out, 'tableB1_arp_sensitivity', *build_tableB1_arp(protocol.arp_skill, protocol.skill))
     # Table D1 (paired Wilcoxon signed-rank tests on continuous SSNSE — Appendix D)
@@ -729,7 +726,7 @@ def _main() -> None:
     _write_flood_rp_tables(out, rp_res)
 
     # Machine-readable prose ledger
-    ledger = _build_ledger(protocol, basins_df, t3_num, t9_num, cs_forecasts, cs_forcing, rp_res)
+    ledger = _build_ledger(protocol, basins_df, t3_num, t8_num, cs_forecasts, cs_forcing, rp_res)
     (paths.output_dir / 'manuscript_ledger.json').write_text(json.dumps(ledger, indent=2))
     LOGGER.info('Wrote all tables and manuscript_ledger.json to %s', paths.output_dir)
 
