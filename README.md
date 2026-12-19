@@ -16,7 +16,7 @@ statistic** in the manuscript directly from the companion Zenodo archive
 **zero hardcoded numbers**.
 
 - **Analysis & reproducibility repository (this repo):**
-  https://github.com/grey-nearing/latent-da-paper (release `v1.1.0`)
+  https://github.com/grey-nearing/latent-da-paper (release `v1.1.1`)
 - **Data, all model predictions, and evaluation archive (Zenodo):**
   https://doi.org/10.5281/zenodo.25378561
 - **Open Hydro Net model & variational data assimilation code:**

@@ -151,14 +151,19 @@ def _reference_marker(
 
 
 def _label(
-    ax: plt.Axes, point: tuple[float, float], text: str, offset: tuple[int, int]
+    ax: plt.Axes,
+    point: tuple[float, float],
+    text: str,
+    offset: tuple[int, int],
+    *,
+    ha: str | None = None,
 ) -> None:
     ax.annotate(
         text,
         xy=point,
         xytext=offset,
         textcoords='offset points',
-        ha='right' if offset[0] < 0 else 'left',
+        ha=ha if ha is not None else ('right' if offset[0] < 0 else 'left'),
         va='bottom' if offset[1] > 0 else 'top',
         fontsize=style.FONT['annotation'],
         arrowprops={
@@ -214,8 +219,8 @@ def plot_risk_return(
             ax.set_ylim(lo, hi + 0.15 * (hi - lo))
         _draw_sweep(ax, sweep, lr_colours)
         star = (
-            sweep.loc[global_choice, 'p10'],
-            sweep.loc[global_choice, 'median'],
+            refs.loc[config.GLOBAL_DA, 'p10'],
+            refs.loc[config.GLOBAL_DA, 'median'],
         )
         ax.scatter(
             *star,
@@ -410,18 +415,21 @@ def plot_risk_return_combined(
         (
             f'(a) All gauges (N = {len(all_set):,}), 1–3 d',
             (1, 2, 3),
-            ((-16, 20), (-1, -162), (-18, 20), (-14, 6)),
+            ((-10, 26), (38, -155), (-32, 22), (-14, 10)),
         ),
         (
             f'(b) All gauges (N = {len(all_set):,}), 4–7 d',
             (4, 5, 6, 7),
-            ((-88, -64), (-78, -146), (-86, 14), (-14, 10)),
+            ((-98, 18), (-82, -144), (-58, -86), (-14, 10)),
         ),
     ]
-    global_choice = str(choice_map[config.GLOBAL_DA])
     for ax, (title, leads, offsets) in zip(axes[0], top_specs, strict=True):
         sweep = loyo.risk_return_table(da, leads)
         refs = loyo.risk_return_table(scheme_skill, leads)
+        global_da = (
+            refs.loc[config.GLOBAL_DA, 'p10'],
+            refs.loc[config.GLOBAL_DA, 'median'],
+        )
         per_basin = (
             refs.loc[config.PER_BASIN_DA, 'p10'],
             refs.loc[config.PER_BASIN_DA, 'median'],
@@ -435,7 +443,12 @@ def plot_risk_return_combined(
             refs.loc[config.ORACLE_DA, 'median'],
         )
         off_scale = oracle[1] > OFF_SCALE_FACTOR * sweep['median'].max()
-        points = [*zip(sweep['p10'], sweep['median'], strict=True), per_basin, gu_split]
+        points = [
+            *zip(sweep['p10'], sweep['median'], strict=True),
+            global_da,
+            per_basin,
+            gu_split,
+        ]
         if not off_scale:
             points.append(oracle)
         _set_limits(ax, points)
@@ -444,15 +457,11 @@ def plot_risk_return_combined(
             ax.set_ylim(lo, hi + 0.16 * (hi - lo))
         else:
             lo, hi = ax.get_ylim()
-            ax.set_ylim(lo, hi + 0.08 * (hi - lo))
+            ax.set_ylim(lo, hi + 0.14 * (hi - lo))
         _draw_sweep(ax, sweep, lr_colours)
 
-        star = (
-            sweep.loc[global_choice, 'p10'],
-            sweep.loc[global_choice, 'median'],
-        )
         ax.scatter(
-            *star,
+            *global_da,
             marker='*',
             s=460,
             color=style.COLOURS[config.GLOBAL_DA],
@@ -469,8 +478,9 @@ def plot_risk_return_combined(
             linewidth=0.8,
             zorder=7.5,
         )
-        _label(ax, star, 'Global DA', offsets[0])
-        _label(ax, gu_split, config.GLOBAL_DA_SPLIT, offsets[1])
+        _label(ax, global_da, 'Global DA', offsets[0])
+        gu_ha = 'right' if offsets[1][0] > 0 else None
+        _label(ax, gu_split, config.GLOBAL_DA_SPLIT, offsets[1], ha=gu_ha)
         _reference_marker(ax, per_basin, config.PER_BASIN_DA, offsets[2])
         if off_scale:
             corner = (0.955, 0.905)
@@ -523,7 +533,7 @@ def plot_risk_return_combined(
             f'(d) Ungauged (not in training; N = {len(ungauged_set):,}), 4–7 d',
             ungauged_set,
             str(choice_map['Global DA (ungauged)']),
-            ((12, 34), (-38, -36), (-14, -18)),
+            ((14, 34), (-32, 26), (-12, -22)),
         ),
     ]
     for ax, (title, bset, choice, offsets) in zip(axes[1], bot_specs, strict=True):

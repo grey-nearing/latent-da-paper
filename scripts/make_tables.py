@@ -144,7 +144,7 @@ def build_table04_marginals(in_sample_skill: pd.DataFrame) -> tuple[pd.DataFrame
     df['family'] = parsed.map(lambda p: fam_map[p.family])
     df['window'] = parsed.map(lambda p: f'{p.window} days')
     df['lr'] = parsed.map(lambda p: f'{p.learning_rate:g}')
-    df['ratio'] = parsed.map(lambda p: '– (static only)' if p.ratio is None else f'{p.ratio:g}')
+    df['ratio'] = parsed.map(lambda p: '– (static only)' if p.family == 'S' else f'{p.ratio:g}')
 
     axes_spec = [
         ('Target embeddings', 'family', ['Es (static only)', 'Es + El1', 'Es + El1 + El2']),
