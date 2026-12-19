@@ -3,7 +3,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25378561.svg)](https://doi.org/10.5281/zenodo.25378561)
 
 Reproducible analysis code, experiment configurations, data provenance manifests,
-and streamflow retrieval scripts for:
+streamflow retrieval scripts, and full end-to-end provenance builders for:
 
 > Ruparell, K., Taccari, M. L., Prudhomme, C., Pappenberger, F., and
 > Nearing, G.: Bridging global AI hydrological models and local gauge
@@ -16,7 +16,7 @@ statistic** in the manuscript directly from the companion Zenodo archive
 **zero hardcoded numbers**.
 
 - **Analysis & reproducibility repository (this repo):**
-  https://github.com/grey-nearing/latent-da-paper
+  https://github.com/grey-nearing/latent-da-paper (release `v1.1.0`)
 - **Data, all model predictions, and evaluation archive (Zenodo):**
   https://doi.org/10.5281/zenodo.25378561
 - **Open Hydro Net model & variational data assimilation code:**
@@ -42,7 +42,7 @@ export DA_DATA_DIR=/path/to/evaluation_metrics
 export DA_OUTPUT_DIR=./outputs
 
 bash scripts/run_all.sh   # writes outputs/{loyo,tables,figures} and outputs/manuscript_ledger.json
-pytest                    # runs unit and end-to-end reproducibility checks
+pytest                    # runs unit, schema, provenance, and end-to-end checks
 ```
 
 ---
@@ -128,6 +128,17 @@ evaluation gauges in consolidated Zarr v2 `.zarr.zip` bundles:
 - `predictions_da_T_w{7,14,30,90}.zarr.zip`: All 48 all-embedding
   (`Es + El1 + El2`) DA settings (4 files × 12 settings, leads `0–7`).
 
+### Forecast Date Convention (Caravan-MultiMet / Open Hydro Net)
+
+Open Hydro Net (`google-research/flood-forecasting`, `v1.14.0`) issues daily
+forecasts at **00:00 UTC** on coordinate `date`. For an issue date `d`:
+
+- `lead_0_7 = 0` (the most recent completed hindcast day in the assimilation
+  window) corresponds to Caravan / agency calendar date **`d - 1 day`**;
+- `lead = L` (`L = 1..7`, or `lead_0_7 = L`) corresponds to Caravan / agency
+  calendar date **`d + (L - 1) days`** (`lead = 1` is valid on `d`, `lead = 7`
+  is valid on `d + 6 days`).
+
 Every prediction archive can be opened directly without unzipping:
 
 ```python
@@ -159,44 +170,65 @@ exception of the four openly licensed illustrative case-study gauges in
 | Trained Open Hydro Net model weights | `google-research/flood-forecasting` (`v1.14.0`, `model_epoch110.pt`) | Cohen et al. (2026); [doi:10.5281/zenodo.23727465](https://doi.org/10.5281/zenodo.23727465) | Apache-2.0 |
 | Köppen–Geiger v2 climate classification (1991–2020) | High-resolution 1 km / 0.1° maps | Beck et al. (2023), [doi:10.1038/s41597-023-02549-6](https://doi.org/10.1038/s41597-023-02549-6) | CC-BY-4.0 |
 | Map country boundaries | Natural Earth 1:110m admin-0 | Natural Earth | Public Domain |
-| Daily streamflow observations (4,244 / 4,499 gauges = 94.3%) | National agencies via `RivRetrieve` (`usa`, `canada`, `australia`, `uk`, `southAfrica`, `sweden`, `germany`, `brazil`, `ireland`) | Riggs et al. (2026), [doi:10.32614/CRAN.package.RivRetrieve](https://doi.org/10.32614/CRAN.package.RivRetrieve) | Respective national agency terms (not redistributed) |
-| Daily streamflow observations (255 / 4,499 gauges = 5.7%) | Direct national agencies / GRDC / Caravan community extensions (Israel: Caravan-IL [doi:10.5281/zenodo.12760798](https://doi.org/10.5281/zenodo.12760798); Iceland: LamaH-Ice [doi:10.5194/essd-16-2741-2024](https://doi.org/10.5194/essd-16-2741-2024); GRDC: NZ, EE, CZ, FI, BE, JM, LR [doi:10.5194/essd-17-4613-2025](https://doi.org/10.5194/essd-17-4613-2025)) | See `data_provenance/basin_data_sources.csv` | Agency / GRDC non-redistribution terms |
+| Daily streamflow observations (3,899 / 4,499 gauges = 86.7%) | National agencies via `RivRetrieve` (`usa`, `canada`, `australia`, `southAfrica`, `sweden`, `brazil`, `ireland`) | Riggs et al. (2026), [doi:10.32614/CRAN.package.RivRetrieve](https://doi.org/10.32614/CRAN.package.RivRetrieve) | Respective national agency terms (not redistributed) |
+| Daily streamflow observations (274 / 4,499 gauges = 6.1%) | UK National River Flow Archive (`CAMELS-GB`) via public UK NRFA JSON API (`nrfaapps.ceh.ac.uk`, automated in `scripts/download_streamflow_rivretrieve.py`) | Coxon et al. (2020), [doi:10.5194/essd-12-2459-2020](https://doi.org/10.5194/essd-12-2459-2020) | UK Open Government Licence v3.0 (OGL) |
+| Daily streamflow observations (326 / 4,499 gauges = 7.2%) | Direct national agencies / GRDC / Caravan community extensions (Germany: 71 via GRDC/German state agencies [note `RivRetrieve::germany()` serves only 30-day rolling stage]; Israel: 67 via Caravan-IL [doi:10.5281/zenodo.12760798](https://doi.org/10.5281/zenodo.12760798); Iceland: 22 via LamaH-Ice [doi:10.5194/essd-16-2741-2024](https://doi.org/10.5194/essd-16-2741-2024); GRDC: NZ 52, EE 37, CZ 28, FI 25, BE 18, JM 3, LR 3 [doi:10.5194/essd-17-4613-2025](https://doi.org/10.5194/essd-17-4613-2025)) | See `data_provenance/basin_data_sources.csv` | Agency / GRDC non-redistribution terms |
 
 The complete gauge-by-gauge provenance table is provided in
 `data_provenance/basin_data_sources.csv` (mapping every evaluation gauge to its
 `sub_dataset`, `country`, `agency_station_id`, `area_km2`, `hydrometric_agency`,
-`rivretrieve_supported` flag, `rivretrieve_function`, `source_reference`, and
-`license_summary`).
+`retrieval_method`, `rivretrieve_supported` flag, `rivretrieve_function`,
+`source_reference`, and `license_summary`). Automated public API retrieval
+covers **4,173 / 4,499 gauges (92.8%)**.
 
-### Rebuilding `streamflow.zarr` and Recomputing Sufficient Statistics
+### Rebuilding `streamflow.zarr` and Recomputing Every Derived Archive File
 
-Users who wish to re-run Open Hydro Net or independently recompute the
-sufficient statistics from the released daily predictions can rebuild
-`streamflow.zarr` in the exact Zarr v2 layout expected by `googlehydrology`
-(`targets_data_path`):
-
-- **Store name:** `streamflow.zarr` (Zarr v2, consolidated metadata)
-- **Dimensions:** `date` (daily `datetime64`) × `basin` (Caravan gauge IDs)
-- **Variable:** `streamflow` (`float32`, units `mm/d`, missing days as `NaN`,
-  chunks `(date: all, basin: 250)`)
-- **Unit conversion:** $q\ [\mathrm{mm\,d^{-1}}] = 86.4 \times Q\ [\mathrm{m^3\,s^{-1}}] / A\ [\mathrm{km^2}]$
+Users who wish to re-run Open Hydro Net or independently rebuild **every
+derived file in `evaluation_metrics/`** directly from the Zenodo daily
+predictions (`predictions_*.zarr.zip`) and a user-rebuilt `streamflow.zarr`
+(`targets_data_path` expected by `googlehydrology`: Zarr v2, variable
+`streamflow` float32 `mm/d`, dims `(date, basin)`, $q = 86.4 \times Q / A$) can
+run:
 
 ```bash
 # 1. Inspect retrieval plan across all 19 countries (no network calls)
 python scripts/download_streamflow_rivretrieve.py --dry-run
 
-# 2. Download via RivRetrieve, convert to mm/d, and write streamflow.zarr
+# 2. Download via RivRetrieve (3,899 gauges) + UK NRFA JSON API (274 gauges)
+#    and write streamflow.zarr (covering 90-day pre-2019 window through t+7 of 2022-12-31)
 python scripts/download_streamflow_rivretrieve.py \
     --provenance-csv data_provenance/basin_data_sources.csv \
     --out-zarr ./streamflow.zarr \
     --start-date 2018-09-01 \
-    --end-date 2022-12-31
+    --end-date 2023-01-10
 
-# 3. Independently recompute all sufficient-statistics parquets from released predictions
+# 3. Independently recompute all sufficient-statistics parquets and rho_Q(1)
 python scripts/provenance/rebuild_archive_from_predictions.py \
     --predictions-dir /path/to/zenodo_predictions \
     --streamflow-zarr ./streamflow.zarr \
     --output-dir ./rebuilt_precomputed
+
+# 4. Independently fit all 16 AR(p) post-processing benchmarks from baseline predictions
+python scripts/provenance/fit_arp_post_processing.py \
+    --predictions-dir /path/to/zenodo_predictions \
+    --streamflow-zarr ./streamflow.zarr \
+    --warmup-baseline-npz /path/to/evaluation_metrics/precomputed/baseline_lead0_warmup_dec2018.npz \
+    --output-dir ./rebuilt_precomputed
+
+# 5. Independently rebuild flood_rp_basin_stats.npz (Appendix C & D high-flow metrics)
+python scripts/provenance/build_flood_rp_stats.py \
+    --predictions-dir /path/to/zenodo_predictions \
+    --streamflow-zarr ./streamflow.zarr \
+    --metadata-csv /path/to/evaluation_metrics/evaluation_basins_metadata.csv \
+    --thresholds-parquet /path/to/evaluation_metrics/precomputed/return_period_thresholds.parquet \
+    --output-npz ./rebuilt_precomputed/flood_rp_basin_stats.npz
+
+# 6. Independently rebuild case_studies/ (Table 8 & Figure 8)
+python scripts/provenance/build_case_studies.py \
+    --predictions-dir /path/to/zenodo_predictions \
+    --streamflow-zarr ./streamflow.zarr \
+    --data-dir /path/to/evaluation_metrics \
+    --output-dir ./rebuilt_case_studies
 ```
 
 ---
@@ -206,7 +238,7 @@ python scripts/provenance/rebuild_archive_from_predictions.py \
 - `da_paper/`: core analysis library (`config.py`, `io.py`, `metrics.py`,
   `names.py`, `loyo.py`, `strata.py`, `tables.py`, `flood_rp.py`, `plotting/`).
 - `configs/`: Open Hydro Net base `config.yml`, 113-row `da_sweep_grid.csv`,
-  and `da_inference_template.yml`.
+  and `da_inference_template.yml` (validated against `googlehydrology v1.14.0`).
 - `data_provenance/`: per-basin provenance manifest `basin_data_sources.csv`
   covering all 4,502 post-exclusion stations (4,499 final evaluation gauges).
 - `scripts/build_loyo_skill.py`: 4-fold LOYO selection and stitching.
@@ -215,10 +247,15 @@ python scripts/provenance/rebuild_archive_from_predictions.py \
 - `scripts/make_figures.py`: generates Figures 2–8, C1, E1–E2 (300-dpi PNG/PDF).
 - `scripts/run_all.sh`: runs the three steps above end-to-end.
 - `scripts/download_streamflow_rivretrieve.{py,R}`: rebuilds `streamflow.zarr`
-  from national agencies via RivRetrieve and converts $Q \to q = 86.4 Q / A$.
-- `scripts/provenance/rebuild_archive_from_predictions.py`: recomputes all
-  sufficient-statistics parquets directly from the Zenodo prediction archives
-  and a user-rebuilt `streamflow.zarr`.
+  via CRAN `RivRetrieve` (3,899 gauges) + native UK NRFA JSON API (274 gauges)
+  and converts $Q \to q = 86.4 Q / A$.
+- `scripts/provenance/`: portable end-to-end builders that reconstruct every
+  precomputed file in `evaluation_metrics/` directly from the Zenodo daily
+  prediction archives and a user-rebuilt `streamflow.zarr`:
+  - `rebuild_archive_from_predictions.py`
+  - `fit_arp_post_processing.py`
+  - `build_flood_rp_stats.py`
+  - `build_case_studies.py`
 - `tests/`: `pytest` unit, schema, provenance, and end-to-end reproducibility
   suite.
 

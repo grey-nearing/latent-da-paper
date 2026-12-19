@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "da_paper"
-version = "1.0.0"
+version = "1.1.0"
 description = "Reproducible analysis code for 'Bridging global AI hydrological models and local gauge observations via latent data assimilation' (HESS)"
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -27,7 +27,7 @@ Dataset = "https://doi.org/10.5281/zenodo.25378561"
 OpenHydroNet = "https://github.com/google-research/flood-forecasting"
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pytest", "ruff", "pyyaml"]
 
 [tool.setuptools.packages.find]
 include = ["da_paper*"]

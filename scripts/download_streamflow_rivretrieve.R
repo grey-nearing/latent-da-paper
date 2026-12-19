@@ -42,10 +42,10 @@ for (i in seq_len(nrow(stations))) {
   }
   res <- tryCatch(
     fn(
-      sites = station_id,
+      site = station_id,
       variable = "discharge",
-      startDate = start_date,
-      endDate = end_date
+      start_date = start_date,
+      end_date = end_date
     ),
     error = function(e) {
       message(sprintf("[WARN] %s (%s via %s): %s", basin, station_id, country_fn, conditionMessage(e)))

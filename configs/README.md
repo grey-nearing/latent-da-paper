@@ -22,9 +22,14 @@ configurations evaluated in:
   `η_s`, `α = η_s / η_dyn`, `λ_bg = 0.25`, `δ_tol = 5%`, `K_max = 50`,
   `clip_gradient_norm = 1.0`), internal run identifiers, and Zenodo prediction
   bundle filenames.
-- `da_inference_template.yml`: Template `googlehydrology` inference YAML showing
-  how to run variational data assimilation with `google-research/flood-forecasting`
-  after rebuilding `streamflow.zarr` via `scripts/download_streamflow_rivretrieve.py`.
+- `da_inference_template.yml`: Template `googlehydrology` inference YAML matching
+  the exact `AssimilationConfig` schema of
+  `google-research/flood-forecasting` release `v1.14.0` (`assimilate: true`,
+  nested `assimilation_config:` block with `loss: NSE`, `epochs: 50`,
+  `regularization_weight: 0.25`, `clip_gradient_norm: 1.0`,
+  `early_stopping_tolerance: 0.05`, and per-component learning rates). Overlay
+  onto `open_hydro_net_base_config.yml` after rebuilding `streamflow.zarr` via
+  `scripts/download_streamflow_rivretrieve.py`.
 
 ## Software Release Note
 

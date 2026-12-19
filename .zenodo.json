@@ -2,7 +2,7 @@
   "title": "Analysis code for: Bridging global AI hydrological models and local gauge observations via latent data assimilation",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "creators": [
     {
       "name": "Ruparell, Karan",
